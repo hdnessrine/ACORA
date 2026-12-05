@@ -59,7 +59,7 @@ the "missing document → ask client → document arrives → file reopens" loop
 |---|---|
 | Fictitious data only | Demo data is synthetic (`utils/sample_docs.py`, `backend/demo_data.py`) |
 | No secrets in the repo | No API key exists; `.env` is git-ignored; a test scans the repo for key patterns; SMTP password (optional) lives only in `.env` |
-| **Which outside service sees data, and why** | **Claude (Anthropic) via the local Claude Code login** sees the request text and the extracted document text, to classify, extract and draft. With Tesseract installed (as in this setup) **scanned pages are OCR'd locally and never leave the machine**. If Tesseract is absent, scanned pages go to Claude vision (`ACORA_VISION_FALLBACK=false` disables that). Nothing else leaves the machine |
+| **Which outside service sees data, and why** | **Claude (Anthropic) via the local Claude Code login** sees the request text and the extracted document text, to classify, extract and draft. With Tesseract installed (as in this setup) **scanned page images are OCR'd locally** (the extracted *text* still goes to Claude for analysis). Arabic pages are also sent to Claude vision as a second reader, and if Tesseract is absent all scans go to Claude vision (`ACORA_VISION_FALLBACK=false` disables both). Nothing else leaves the machine |
 | Claude has **no tools** | `allowed_tools=[]`: untrusted document text can never make it read files or run commands |
 | Prompt-injection | Documents and messages are delimited as untrusted data; a hidden "approve this invoice" inside a PDF was tested live and ignored; injection attempts are flagged for human review |
 | Firm isolation & roles | Every query is scoped to the user's firm; processing, approval, audit and export are accountant-only (backend checks) |
@@ -117,7 +117,7 @@ backend/                   request_service, request_classifier, analysis_service
                            reply_drafter, reply_service, approval_manager, email_connector, security, ai_engine
 database/                  SQLAlchemy models + SQLite setup (additive migrations, schema version 8)
 utils/                     file_validator, ocr, sample_docs (synthetic documents)
-tools/                     create_user, backup/restore, benchmark       tests/   ~235 automated tests
+tools/                     create_user, backup/restore, benchmark       tests/   249 automated tests (95 % coverage)
 docs/                      architecture, traceability, final verification, demo, usability protocol
 ```
 Architecture diagrams: `docs/ARCHITECTURE.md`. Requirements traceability: `docs/REQUIREMENTS_TRACEABILITY.md`.

@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PORT = 8597
 CAPTION_JS = """(t) => { let d = document.getElementById('acora-cap');
   if (!d) { d = document.createElement('div'); d.id = 'acora-cap';
-    d.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99999;background:rgba(11,31,58,.94);color:#fff;'
+    d.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:2147483647;background:rgba(11,31,58,.94);color:#fff;'
       + 'font:600 22px Segoe UI,Arial;padding:14px 28px;text-align:center;letter-spacing:.2px'; document.body.appendChild(d); }
   d.textContent = t; }"""
 
@@ -36,6 +36,7 @@ def main() -> None:
                               cwd=ROOT, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(8)
     out_dir = tmp / "video"
+    pg = None
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch(channel="chrome")
@@ -57,6 +58,7 @@ def main() -> None:
             cap("ACORA processes the requests in parallel: understand, read, extract, verify, draft (real Claude, real time)", 4)
             pg.wait_for_selector("text=Processed 5 request", timeout=240000)
             cap("Done. Priorities with reasons: errors first")
+            pg.get_by_placeholder("Reference, subject or text").fill("garage"); pg.keyboard.press("Enter"); pg.wait_for_timeout(2500)
             jsclick(pg.locator(".stButton button", has_text="Open")); pg.wait_for_selector("text=ACORA AI understanding", timeout=30000)
             cap("Wrong invoice detected: HT + VAT does not equal TTC. ACORA never says 'fraud'", 4)
             jsclick(pg.get_by_role("tab", name="Extracted data"))
@@ -65,11 +67,15 @@ def main() -> None:
             cap("Drafted reply to the client, from verified facts only. Nothing is sent without approval", 4)
             jsclick(pg.get_by_role("tab", name="Accountant approval"))
             cap("The human gate: reason required, override explicit, decision recorded", 3)
-            jsclick(pg.get_by_text("I reviewed the documents and the extracted data"))
+            pg.get_by_role("checkbox", name="I reviewed the documents and the extracted data").check(force=True); pg.wait_for_timeout(600)
             box = pg.get_by_label("Comment / reason (required to reject, send back, or override)")
             box.fill("Totals do not add up: corrected invoice requested.")
             box.blur(); pg.wait_for_timeout(700)          # a Streamlit form commits the text area on blur
-            jsclick(pg.get_by_role("button", name="Reject")); pg.wait_for_selector("text=REJECTED", state="attached", timeout=30000)
+            jsclick(pg.get_by_role("button", name="Reject"))
+            try:
+                pg.wait_for_selector("text=REJECTED", state="attached", timeout=30000)
+            except Exception:
+                pg.screenshot(path=str(ROOT / "docs" / "record_failure.png")); raise
             pg.wait_for_timeout(1500); jsclick(pg.get_by_role("tab", name="Accountant approval"))   # the page returns to the first tab after a decision
             cap("Rejected by the accountant: immutable, audited record", 3)
             jsclick(pg.get_by_text("Audit log", exact=True)); pg.wait_for_selector("text=Every action ACORA", timeout=20000)
@@ -80,6 +86,10 @@ def main() -> None:
         target = ROOT / "docs" / "ACORA_backup_demo.webm"
         target.write_bytes(vid.read_bytes())
         print("Video written:", target, f"({target.stat().st_size // 1024} KB)")
+    except Exception:
+        if pg is not None:
+            pg.screenshot(path=str(ROOT / "docs" / "record_failure.png"))
+        raise
     finally:
         server.terminate()
 
