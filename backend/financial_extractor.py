@@ -13,7 +13,7 @@ from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Callable, Literal
 
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from backend.ai_engine import ask_claude
 from backend.security import detect_prompt_injection
@@ -26,10 +26,21 @@ DATE_FIELDS = {"invoice_date", "due_date"}
 
 
 # ---- AI response schema ---------------------------------------------------------------
+def _as_text(v):
+    """The model sometimes returns 19 or 375.0 (a JSON number) where we asked for a string: accept it."""
+    if isinstance(v, bool):
+        return str(v)
+    if isinstance(v, (int, float)):
+        return format(Decimal(str(v)), "f")
+    return v
+
+
 class AIField(BaseModel):
     value: str | None = None
     page: int | None = None
     quote: str | None = None
+
+    _coerce = field_validator("value", "quote", mode="before")(lambda cls, v: _as_text(v))
 
 
 class AILine(BaseModel):
@@ -39,6 +50,8 @@ class AILine(BaseModel):
     total: str | None = None
     page: int | None = None
     quote: str | None = None
+
+    _coerce = field_validator("description", "quantity", "unit_price", "total", "quote", mode="before")(lambda cls, v: _as_text(v))
 
 
 class AIExtraction(BaseModel):

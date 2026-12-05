@@ -70,39 +70,69 @@ def confidence_to_quality(conf: float) -> float:
     return round(max(0.0, min(1.0, (conf - 35) / 50)), 2)
 
 
-def _pick_ocr(ocr_fn: OcrFn | None, vision_fn: OcrFn | None) -> tuple[OcrFn | None, str, str]:
-    """Choose OCR backend: explicit injected fn, else Tesseract if usable, else vision if enabled."""
+def _pick_ocr(ocr_fn: OcrFn | None, vision_fn: OcrFn | None, second_fn: OcrFn | None = None):
+    """Choose OCR backend: explicit injected fn, else Tesseract if usable, else vision if enabled.
+    Returns (fn, method, why, second_reader). The second reader (Claude vision) cross-checks ARABIC pages read
+    by the real Tesseract: measured, Tesseract can drop a line or misread a digit there with high confidence."""
     if ocr_fn:
-        return ocr_fn, "tesseract", ""
+        return ocr_fn, "tesseract", "", second_fn
     usable, why = ocr.tesseract_status()
     if usable:
-        return ocr.ocr_with_tesseract_scored, "tesseract", ""
+        return ocr.ocr_with_tesseract_scored, "tesseract", "", (second_fn or (ocr.ocr_with_vision if settings.vision_fallback else None))
     if vision_fn:
-        return vision_fn, "claude_vision", why
+        return vision_fn, "claude_vision", why, None
     if settings.vision_fallback:
-        return ocr.ocr_with_vision, "claude_vision", why
-    return None, "", f"{why} Vision fallback is disabled."
+        return ocr.ocr_with_vision, "claude_vision", why, None
+    return None, "", f"{why} Vision fallback is disabled.", None
 
 
-def _ocr_page(png: bytes, backend: tuple[OcrFn | None, str, str]) -> PageText | None:
-    fn, method, _ = backend
+_NUMBER = re.compile(r"\d{1,3}(?:[  ]\d{3})+(?:[.,]\d+)?|\d[\d.,]*\d")   # also "1 234,50"
+
+
+def numbers_in(text: str) -> set[str]:
+    """Numbers of 3+ digits, separators removed, so '1 234,50' and '1234.50' compare equal."""
+    return {re.sub(r"\D", "", n) for n in _NUMBER.findall(text) if sum(c.isdigit() for c in n) >= 3}
+
+
+def _lines(text: str) -> int:
+    return sum(1 for ln in text.splitlines() if ln.strip())
+
+
+def reconcile_readings(first: PageText, second_text: str) -> PageText:
+    """Two independent readings of one page. Agreement on every number -> keep the more complete text.
+    Any number present in only one reading -> keep the fuller text but force human review."""
+    fuller = second_text if _lines(second_text) >= _lines(first.text) else first.text
+    if numbers_in(first.text) != numbers_in(second_text):
+        return PageText(first.page_number, fuller, "tesseract+vision", min(first.quality, 0.4))
+    return PageText(first.page_number, fuller, "tesseract+vision", first.quality)
+
+
+def _ocr_page(png: bytes, backend) -> PageText | None:
+    fn, method, _, second = backend
     if fn is None:
         return None
     out = fn(png)
     if isinstance(out, tuple):          # (text, mean OCR confidence)
         text, conf = out
-        return PageText(0, text, method, min(assess_quality(text), confidence_to_quality(conf)))
-    return PageText(0, out, method, assess_quality(out))
+        res = PageText(0, text, method, min(assess_quality(text), confidence_to_quality(conf)))
+    else:
+        res = PageText(0, out, method, assess_quality(out))
+    if second is not None and method == "tesseract" and _ARABIC_RE.search(res.text):
+        try:
+            res = reconcile_readings(res, second(png))
+        except Exception:  # noqa: BLE001  second reader unavailable: keep the first reading, never fail the page
+            pass
+    return res
 
 
 def read_document(content: bytes, mime_type: str, ocr_fn: OcrFn | None = None,
-                  vision_fn: OcrFn | None = None) -> ReadResult:
+                  vision_fn: OcrFn | None = None, second_fn: OcrFn | None = None) -> ReadResult:
     """Never raises for bad documents: returns status 'failed' with an explanation instead."""
     try:
         if mime_type == "application/pdf":
-            pages = _read_pdf(content, _lazy_backend(ocr_fn, vision_fn))
+            pages = _read_pdf(content, _lazy_backend(ocr_fn, vision_fn, second_fn))
         elif mime_type.startswith("image/"):
-            pages = [_read_image(content, _lazy_backend(ocr_fn, vision_fn))]
+            pages = [_read_image(content, _lazy_backend(ocr_fn, vision_fn, second_fn))]
         else:
             return ReadResult("failed", "", note=f"Unsupported type {mime_type}.")
     except _Unreadable as e:
@@ -128,8 +158,8 @@ class _Unreadable(Exception):
 class _lazy_backend:
     """Resolves the OCR backend only when a scanned page is encountered (avoids useless probing)."""
 
-    def __init__(self, ocr_fn, vision_fn):
-        self._args, self._resolved = (ocr_fn, vision_fn), None
+    def __init__(self, ocr_fn, vision_fn, second_fn=None):
+        self._args, self._resolved = (ocr_fn, vision_fn, second_fn), None
 
     def get(self):
         if self._resolved is None:

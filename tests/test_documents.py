@@ -56,7 +56,7 @@ def test_arabic_text_layer_is_distrusted_and_reread():
 
 
 def test_arabic_without_any_ocr_is_flagged_not_trusted(monkeypatch):
-    monkeypatch.setattr(dr, "_pick_ocr", lambda *a: (None, "", "no ocr"))
+    monkeypatch.setattr(dr, "_pick_ocr", lambda *a: (None, "", "no ocr", None))
     r = dr.read_document(make_arabic_invoice_pdf(), "application/pdf")
     assert r.status == "needs_review" and r.quality <= 0.4
 
@@ -67,7 +67,7 @@ def test_mixed_french_arabic_pdf_text_layer_checked():
 
 
 def test_blank_scan_without_ocr_needs_review_and_no_invented_text(monkeypatch):
-    monkeypatch.setattr(dr, "_pick_ocr", lambda *a: (None, "", "no ocr"))
+    monkeypatch.setattr(dr, "_pick_ocr", lambda *a: (None, "", "no ocr", None))
     r = dr.read_document(to_scanned_pdf(PDF), "application/pdf")
     assert r.status == "needs_review" and r.pages[0].text == ""
 
@@ -130,7 +130,7 @@ def test_service_stores_pages_audits_without_text_and_is_idempotent(s):
 
 def test_service_retries_documents_that_needed_review(s, monkeypatch):
     acc, _, r = _req(s, [("scan.pdf", to_scanned_pdf(PDF))])
-    monkeypatch.setattr(dr, "_pick_ocr", lambda o=None, v=None: (o, "tesseract", "") if o else (None, "", "no ocr"))
+    monkeypatch.setattr(dr, "_pick_ocr", lambda o=None, v=None, sec=None: (o, "tesseract", "", None) if o else (None, "", "no ocr", None))
     assert an.read_request_documents(s, acc, r.id)[0].status == "needs_review"
     s.commit()
     assert an.read_request_documents(s, acc, r.id, ocr_fn=fake_ocr())[0].status == "ok"
@@ -153,3 +153,36 @@ def test_tuple_ocr_result_uses_the_lower_of_text_and_confidence_quality():
     assert r.status == "needs_review" and r.pages[0].quality < 0.5
     r2 = dr.read_document(to_scanned_pdf(PDF), "application/pdf", ocr_fn=lambda png: (FR_TEXT, 92.0))
     assert r2.status == "ok"
+
+
+# ---- second reader for Arabic pages (Tesseract can silently drop a line / misread a digit there) ----
+AR_TESS = "التاريخ: 20-11-2026\nالمجموع دون احتساب الأداء: 890.655 دينار\nالمجموع مع احتساب الأداء: 464.879 دينار"
+AR_VISION = "المورد: شركة قرطاج للخدمات\nالتاريخ: 20-11-2026\nالمجموع دون احتساب الأداء: 390.655 دينار\nالمجموع مع احتساب الأداء: 464.879 دينار"
+
+
+def test_numbers_in_ignores_formatting_and_short_numbers():
+    assert dr.numbers_in("Total 1 234,50 TND, TVA 19%, n° 7, 390.655") == {"123450", "390655"}
+
+
+def test_arabic_page_two_readings_disagree_on_a_number_goes_to_human_review():
+    r = dr.read_document(to_scanned_pdf(PDF), "application/pdf", ocr_fn=lambda png: (AR_TESS, 95.0),
+                         second_fn=lambda png: AR_VISION)
+    p = r.pages[0]
+    assert r.status == "needs_review" and p.method == "tesseract+vision" and p.quality <= 0.4
+    assert "شركة قرطاج" in p.text and "390.655" in p.text          # the fuller (vision) reading is kept for the human
+
+
+def test_arabic_page_two_readings_agree_keeps_the_more_complete_text_and_is_ok():
+    agreeing = AR_VISION.replace("390.655", "890.655")
+    r = dr.read_document(to_scanned_pdf(PDF), "application/pdf", ocr_fn=lambda png: (AR_TESS, 95.0), second_fn=lambda png: agreeing)
+    assert r.status == "ok" and "شركة قرطاج" in r.pages[0].text                 # recovered the dropped supplier line
+
+
+def test_second_reader_not_used_for_latin_pages_and_failures_are_harmless():
+    calls = []
+    def second(png): calls.append(1); return "x"
+    dr.read_document(to_scanned_pdf(PDF), "application/pdf", ocr_fn=lambda png: (FR_TEXT, 95.0), second_fn=second)
+    assert calls == []                                                          # no extra AI call for French pages
+    def boom(png): raise ConnectionError("down")
+    r = dr.read_document(to_scanned_pdf(PDF), "application/pdf", ocr_fn=lambda png: (AR_TESS, 95.0), second_fn=boom)
+    assert r.status == "ok" and r.pages[0].method == "tesseract"                # keeps Tesseract's reading

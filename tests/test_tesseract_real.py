@@ -7,6 +7,17 @@ from utils.sample_docs import make_arabic_invoice_pdf, make_invoice_pdf, pdf_to_
 
 pytestmark = pytest.mark.skipif(not ocr.tesseract_status()[0], reason="Tesseract with fra+ara data not available")
 
+
+@pytest.fixture(autouse=True)
+def tesseract_only():
+    """These tests exercise Tesseract itself: the Claude-vision cross-check for Arabic pages is switched off
+    (it is covered with fakes in test_documents.py and live by tools/benchmark.py)."""
+    from config import settings
+    old = settings.vision_fallback
+    object.__setattr__(settings, "vision_fallback", False)
+    yield
+    object.__setattr__(settings, "vision_fallback", old)
+
 FR = make_invoice_pdf("Tunisie Fournitures SA", "F-2026-0142", "2026-11-18", [("Papier A4 (carton)", 10, 18.5)])
 
 

@@ -129,3 +129,15 @@ def test_parse_amount(raw, exp):
 def test_parse_date():
     assert str(parse_date("18/11/2026")) == "2026-11-18" and str(parse_date("2026-11-18")) == "2026-11-18"
     assert parse_date("31/02/2026") is None and parse_date("") is None
+
+
+def test_numbers_returned_as_json_numbers_are_accepted_not_rejected():
+    # regression (found by the benchmark): the model returned "vat_rate": {"value": 19} and every retry was rejected,
+    # sending good documents to the rule-based fallback
+    obj = {**GOOD, "vat_rate": {"value": 19, "page": 1, "quote": "TVA 19% : 71.250 TND"},
+           "ht": {"value": 375.0, "page": "1", "quote": "Total HT : 375.000 TND"},
+           "line_items": [{"description": "Papier A4", "quantity": 10, "unit_price": 18.5, "total": 185.0, "page": 1, "quote": "Papier A4 10 18.500 185.000"}]}
+    d = run(obj)
+    assert d.method == "ai" and d.value("vat_rate") == "19" and d.value("ht") == "375.000"
+    assert d.lines[0].quantity == "10" and d.lines[0].unit_price == "18.5" and d.lines[0].total == "185"
+    assert d.fields["ht"].grounded and d.fields["vat_rate"].value == "19"
