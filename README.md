@@ -103,7 +103,7 @@ Tests: `pip install -r requirements-dev.txt` then `python -m pytest tests -q`
 ## 7. 8-minute demo
 
 See `docs/DEMO_SCRIPT.md` (step-by-step flow, expected results, and answers to the jury questions).
-Short version: sign in as the Atlas accountant → Inbox → **Load demo inbox** → **Process new requests** → open the
+Short version: sign in (demo: user `amira`, password shown on the login page) as the Atlas accountant → Inbox → **Load demo inbox** → **Process new requests** → open the
 garage invoice (wrong TTC: *Error*, with the exact arithmetic) → see the drafted reply → reject with a reason →
 open the clean invoice → approve → approve & send the acknowledgement → Audit log → export approved CSV.
 
@@ -117,22 +117,30 @@ backend/                   request_service, request_classifier, analysis_service
                            reply_drafter, reply_service, approval_manager, email_connector, security, ai_engine
 database/                  SQLAlchemy models + SQLite setup (additive migrations, schema version 8)
 utils/                     file_validator, ocr, sample_docs (synthetic documents)
-tests/                     192 automated tests      docs/   architecture, traceability, final verification, demo
+tools/                     create_user, backup/restore, benchmark       tests/   ~235 automated tests
+docs/                      architecture, traceability, final verification, demo, usability protocol
 ```
 Architecture diagrams: `docs/ARCHITECTURE.md`. Requirements traceability: `docs/REQUIREMENTS_TRACEABILITY.md`.
 
 ## 9. Known limitations (honest list)
 
-* **Not a production system**: single-machine SQLite prototype; "Signed in as" selector stands in for real login
-  (permissions are still enforced in the backend). No passwords, sessions or MFA.
-* **Claude through the local Claude Code login** works on a developer's machine; a server deployment would need an
-  Anthropic API key and its own data-protection review.
-* Email **receiving** is simulated (inbox + upload). Sending is simulated unless SMTP is configured; the SMTP path is
+* **Prototype scale**: single-machine SQLite. Login uses hashed passwords (scrypt), lockout and idle-session expiry,
+  but no MFA or password reset by email. `ACORA_DEMO_MODE=true` (default) gives the demo users a known password:
+  set it to `false` and use `python -m tools.create_user` in any real deployment.
+* **Claude**: by default through the local Claude Code login (developer machine). With `ANTHROPIC_API_KEY` set, ACORA
+  uses the Anthropic API directly (server mode): implemented and unit-tested with a fake client, **not verified live**
+  (no key was available). A real deployment also needs its own data-protection review.
+* Email **receiving** works from `.eml` files and an IMAP mailbox (the IMAP path is tested only against a fake server, not a real provider). Sending is simulated unless SMTP is configured; the SMTP path is
   tested only against a local test server, not a real provider.
 * OCR makes occasional character errors (worse below ~100 dpi, and Arabic). The source-text check and the accountant
   are the safeguard; **handwriting is not supported**.
 * Invoices only (one VAT regime: Tunisian rates 0/7/13/19 configurable). No bank reconciliation, tax filing, or payments.
-* No user study with real accountants; no real accounting data; time saved not measured against manual work.
+* No user study with real accountants (protocol ready: `docs/USABILITY_TEST.md`); no real accounting data; the
+  dashboard's "time saved" uses an editable assumption (8 min/document), not a measurement.
+* Accuracy measured only on a labelled **synthetic** benchmark (`python -m tools.benchmark`, 36 documents): all fields
+  correct on French/English text, scans and low-resolution images; **Arabic is weaker** (supplier name or an amount was
+  missed or misread in 3 of 6 Arabic invoices, because Tesseract can silently drop a line); wrong totals 4/4 caught;
+  blurred scans 2/2 sent to a human; **0 of 36 silent errors**. A run on real anonymised invoices is still needed.
 * The AI can still be wrong in ways the checks do not catch (e.g. a consistent but wrong supplier name).
 
 ## 10. Future work
@@ -140,3 +148,10 @@ Architecture diagrams: `docs/ARCHITECTURE.md`. Requirements traceability: `docs/
 Real mailbox connector (IMAP/Gmail) and WhatsApp connector behind the existing interface; real authentication and roles;
 more document types (bank statements, payroll); learning from accountant corrections; accounting-software connectors
 beyond CSV; pilot with a real firm to measure time saved and error rate.
+
+
+## 11. New since the first version
+Independent rule-based reader (cross-checks the AI, fills gaps with quotes, fallback when the AI is down) · OCR confidence ·
+parallel batches · per-task models · reuse for identical files · supplier-identity / currency / credit-note checks ·
+VAT profiles (`ACORA_VAT_PROFILE=tn|fr|ma`) · real login · `.eml`/IMAP intake with de-duplication · SMTP with verified TLS ·
+Anthropic API mode · backup/restore (`python -m tools.backup create|restore`) · schema migration v9 · accuracy benchmark.
