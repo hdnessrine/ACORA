@@ -1,0 +1,52 @@
+<!doctype html><html><head><meta charset="utf-8"><title>ACORA pitch</title>
+<style>
+@page { size: 1280px 720px; margin: 0 }
+*{box-sizing:border-box} body{margin:0;font-family:'Segoe UI',Arial,sans-serif;color:#0F172A}
+.s{width:1280px;height:720px;padding:56px 72px;page-break-after:always;position:relative;background:#F5F7FA;overflow:hidden}
+.dark{background:#0B1F3A;color:#E6EDF7} h1{font-size:60px;margin:0 0 12px;letter-spacing:-.02em} h2{font-size:40px;margin:0 0 24px;color:#0B1F3A}
+.dark h2{color:#fff} p,li{font-size:24px;line-height:1.45} .muted{color:#475569;font-size:20px} .dark .muted{color:#B6C3D8}
+.tag{display:inline-block;background:#0F766E;color:#fff;border-radius:999px;padding:4px 16px;font-size:18px;font-weight:700}
+.row{display:flex;gap:24px}.card{background:#fff;border:1px solid #E2E8F0;border-radius:14px;padding:18px 22px;flex:1}
+.card b{display:block;font-size:22px;margin-bottom:6px;color:#0B1F3A}.card span{font-size:19px;color:#334155}
+.step{background:#fff;border-left:6px solid #0F766E;border-radius:10px;padding:14px 16px;flex:1;font-size:18px}.step b{display:block;font-size:20px}
+.human{border-left-color:#B91C1C;background:#FEF2F2}
+img{border:1px solid #CBD5E1;border-radius:10px;box-shadow:0 4px 14px rgba(15,23,42,.15)}
+.num{font-size:54px;font-weight:800;color:#0F766E;line-height:1}.foot{position:absolute;bottom:22px;left:72px;font-size:15px;color:#64748B}
+ul{margin:0;padding-left:26px}
+</style></head><body>
+
+<div class="s dark"><span class="tag">INSIGHT 2.0 · AI Agent Hackathon on Accounting</span>
+<h1 style="margin-top:150px;font-size:96px">ACORA</h1>
+<p style="font-size:34px;margin:0">An AI assistant that verifies supplier invoices for the accountant, who always decides.</p>
+<p class="muted" style="margin-top:36px">Process chosen: <b>P2 Analyzing financial documents</b> (+ P1 requests, P3 missing documents, P4 replies, P5 file tracking)<br>Fictitious data only · no API keys in the repository</p></div>
+
+<div class="s"><h2>The problem</h2>
+<ul><li>For every supplier invoice an accountant <b>retypes</b> supplier, number, date, HT, VAT, TTC.</li>
+<li>Then checks <b>HT + VAT = TTC</b>, the VAT rate, hunts for a <b>duplicate</b>, notices a <b>missing</b> document…</li>
+<li>…and writes the “please send us…” email — in French, sometimes in Arabic.</li></ul>
+<p class="muted" style="margin-top:28px">Slow answers, risk of errors, less time for advice. (Manual time per invoice was not measured by us: a pilot would measure it.)</p></div>
+
+<div class="s"><h2>The agent: a process, not a chatbot</h2>
+<div class="row"><div class="step"><b>1 Understand</b>type, language, needed documents</div><div class="step"><b>2 Read</b>PDF text · local OCR FR/AR</div><div class="step"><b>3 Extract</b>every field + source page &amp; quote</div><div class="step"><b>4 Verify</b>arithmetic, VAT, dates, duplicates</div><div class="step"><b>5 Draft</b>reply for missing / wrong documents</div><div class="step human"><b>6 ACCOUNTANT</b>approves · rejects · sends back</div></div>
+<p style="margin-top:34px">Loop: a document is missing → ACORA drafts the request → the file reopens when it arrives.</p>
+<p class="muted">Claude reasons; <b>deterministic code</b> does the arithmetic, duplicates, permissions and approvals.</p></div>
+
+<div class="s"><h2>Live demo: a wrong invoice, explained</h2>
+<div class="row"><img src="img/verification_error.png" style="height:520px"><div><p style="font-size:22px"><b>🔴 HT + VAT ≠ TTC</b><br>420.000 + 79.800 = 499.800 but TTC is 520.000.</p><p style="font-size:22px">Each value is shown with its <b>page and verbatim quote</b>. If a value cannot be found in the text, it is flagged.</p><p style="font-size:22px">ACORA never says “fraud”: it reports checks.</p></div></div></div>
+
+<div class="s"><h2>Human validation: enforced in the backend</h2>
+<div class="row"><img src="img/approval.png" style="height:520px"><div><ul style="font-size:21px"><li>Approve / send back / reject, each an <b>immutable, audited</b> record</li><li>Approving a non-clean file needs an <b>override + written reason</b></li><li>The reply is released only if the accountant approves the <b>exact text</b> shown</li><li>The pipeline ends at <i>Pending review</i>. It <b>never</b> approves, sends or exports as approved</li></ul></div></div></div>
+
+<div class="s dark"><h2>Confidentiality</h2>
+<div class="row"><div class="card"><b>Which outside service sees data?</b><span>Only Claude (Anthropic): request and extracted text, to classify, extract and draft. Scans are OCR’d <b>locally</b>.</span></div>
+<div class="card"><b>Claude has no tools</b><span>Untrusted documents cannot make it read files or run commands. A hidden “approve this invoice” inside a PDF was tested live: ignored, flagged.</span></div>
+<div class="card"><b>Isolation &amp; trace</b><span>Firm-scoped data, accountant-only actions, audit log without document content, safe uploads, no keys in the repo.</span></div></div></div>
+
+<div class="s"><h2>What we verified (and what we did not)</h2>
+<div class="row" style="margin-bottom:26px"><div class="card"><div class="num">192</div><span>automated tests pass</span></div><div class="card"><div class="num">96%</div><span>backend coverage</span></div><div class="card"><div class="num">65 s</div><span>5-request demo inbox, replies drafted</span></div><div class="card"><div class="num">&lt;3 s</div><span>1,000 requests: list, stats, search, export</span></div></div>
+<p style="font-size:21px"><b>Tested on:</b> synthetic FR / AR / mixed invoices, scans, a wrong total, a re-scanned duplicate, a prompt-injection.<br><b>Not done:</b> real accounting data · user study with accountants · real login · real mailbox (sending is simulated unless SMTP is set) · tablet/phone layout.</p></div>
+
+<div class="s"><h2>To pilot in a real firm</h2>
+<ul><li>Real authentication and roles; Anthropic API/enterprise agreement + data-protection review</li><li>Mailbox connector (IMAP / Gmail) behind the existing interface</li><li>Run on the firm’s own <b>anonymised</b> invoices to measure accuracy and time saved</li><li>Next: bank statements, payroll, learning from accountant corrections</li></ul>
+<p style="margin-top:40px;font-size:30px"><b>ACORA prepares. The accountant decides.</b></p><div class="foot">README · docs/ARCHITECTURE.md · docs/FINAL_VERIFICATION.md</div></div>
+</body></html>
