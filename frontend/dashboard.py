@@ -29,11 +29,11 @@ def render(user) -> None:
         latest = [(r.request_ref, r.client.name, r.subject, r.status, r.submitted_at) for r in reqs[:8]]
         imp = ps.impact_stats(s, user)
 
-    items = [("Total requests", stats["total"], "var(--ink)", "all time"),
-             ("Pending", stats["pending"], "var(--warn)", "awaiting a decision"),
-             ("Processed", stats["processed"], "var(--brand)", "analysed by ACORA"),
-             ("Needs attention", stats["attention"], "var(--err)", "corrections, rejections"),
-             ("Approved", stats["approved"], "var(--ok)", "released by you")]
+    items = [("Total requests", stats["total"], "var(--sky)", "all time"),
+             ("Pending", stats["pending"], "var(--sun)", "awaiting a decision"),
+             ("Processed", stats["processed"], "var(--teal)", "analysed by ACORA"),
+             ("Needs attention", stats["attention"], "var(--coral)", "corrections, rejections"),
+             ("Approved", stats["approved"], "var(--leaf)", "released by you")]
     for col, (i, (label, value, color, sub)) in zip(st.columns(5), enumerate(items)):
         with col:
             stat_card(label, value, color, sub, delay=i * 50)

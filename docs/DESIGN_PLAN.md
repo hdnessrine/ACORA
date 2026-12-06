@@ -1,4 +1,5 @@
-# ACORA — front-end redesign plan: "The Ledger Desk"
+# ACORA — front-end redesign plan
+> **v2 (current): "Sunlit Sand"**: beige base, colourful, lively, friendly (see README §12). The element inventory below is unchanged; only palette, type, surfaces and motion changed (v1 was the restrained "Ledger Desk"). The v1 wording in sections 2-3 describes the earlier look.
 
 Scope: **look, feel, layout, motion and small usability additions only.** No backend/business logic is removed; every widget,
 label-driven flow and permission stays. The `Done` column: **✔** = seen in a real browser (Chrome, via screenshots); **✔\*** = implemented and exercised by the automated UI tests, but that exact state was not captured in a screenshot (listed in section 7).

@@ -39,53 +39,78 @@ family = "IBM Plex Mono"
 url = "app/static/fonts/PlexMono-500.woff2"
 weight = 500
 
+[[theme.fontFaces]]
+family = "Nunito"
+url = "app/static/fonts/Nunito-400.woff2"
+weight = 400
+[[theme.fontFaces]]
+family = "Nunito"
+url = "app/static/fonts/Nunito-600.woff2"
+weight = 600
+[[theme.fontFaces]]
+family = "Nunito"
+url = "app/static/fonts/Nunito-700.woff2"
+weight = 700
+[[theme.fontFaces]]
+family = "Nunito"
+url = "app/static/fonts/Nunito-800.woff2"
+weight = 800
+[[theme.fontFaces]]
+family = "Fraunces"
+url = "app/static/fonts/Fraunces-600.woff2"
+weight = 600
+[[theme.fontFaces]]
+family = "Fraunces"
+url = "app/static/fonts/Fraunces-700.woff2"
+weight = 700
+
 [theme]
-font = "IBM Plex Sans, IBM Plex Sans Arabic, sans-serif"
-headingFont = "Source Serif 4, IBM Plex Sans Arabic, serif"
+font = "Nunito, IBM Plex Sans Arabic, sans-serif"
+headingFont = "Fraunces, IBM Plex Sans Arabic, serif"
 codeFont = "IBM Plex Mono, monospace"
 baseFontSize = 15
-baseRadius = "0.5rem"
-buttonRadius = "0.5rem"
+baseRadius = "0.9rem"
+buttonRadius = "999px"
 showWidgetBorder = true
 headingFontWeights = [600, 600, 600, 600, 600, 600]
 headingFontSizes = ["2.1rem", "1.55rem", "1.2rem", "1.05rem", "0.95rem", "0.85rem"]
 
 [theme.light]
-primaryColor = "#17463F"
-backgroundColor = "#F4F0E8"
-secondaryBackgroundColor = "#FFFDF9"
-textColor = "#1B2430"
-borderColor = "#DDD5C5"
-linkColor = "#1F4E8C"
-redColor = "#B3261E"
-orangeColor = "#9A6200"
-yellowColor = "#9A6200"
-greenColor = "#1E6B3A"
-blueColor = "#1F4E8C"
-violetColor = "#5B3FA0"
-dataframeHeaderBackgroundColor = "#F1ECE0"
+primaryColor = "#0F8B7F"
+backgroundColor = "#F6EBD9"
+secondaryBackgroundColor = "#FFF9EE"
+textColor = "#3A2A22"
+borderColor = "#E6D3B8"
+linkColor = "#2B7FD6"
+redColor = "#D63A2F"
+orangeColor = "#C77700"
+yellowColor = "#E9A100"
+greenColor = "#2F9E5B"
+blueColor = "#2B7FD6"
+violetColor = "#7B4BC4"
+dataframeHeaderBackgroundColor = "#F3E3C6"
 [theme.light.sidebar]
-backgroundColor = "#EAE3D4"
-secondaryBackgroundColor = "#F6F1E6"
-textColor = "#1B2430"
-borderColor = "#D4CAB5"
+backgroundColor = "#F3DFBE"
+secondaryBackgroundColor = "#FBF0DC"
+textColor = "#3A2A22"
+borderColor = "#E3CBA4"
 
 [theme.dark]
-primaryColor = "#5BC0A8"
-backgroundColor = "#0F141B"
-secondaryBackgroundColor = "#161D26"
-textColor = "#ECE7DB"
-borderColor = "#2A3442"
-linkColor = "#8DB6EA"
-redColor = "#F0867D"
-orangeColor = "#E3B04B"
-yellowColor = "#E3B04B"
-greenColor = "#6FCB8C"
-blueColor = "#8DB6EA"
-violetColor = "#B7A2EA"
-dataframeHeaderBackgroundColor = "#1B2430"
+primaryColor = "#3FD0B9"
+backgroundColor = "#1B1424"
+secondaryBackgroundColor = "#251B30"
+textColor = "#F5E9D8"
+borderColor = "#3A2C48"
+linkColor = "#6DB7FF"
+redColor = "#FF8A6B"
+orangeColor = "#FFB347"
+yellowColor = "#FFC857"
+greenColor = "#7FDB8F"
+blueColor = "#6DB7FF"
+violetColor = "#C99BFF"
+dataframeHeaderBackgroundColor = "#2D2139"
 [theme.dark.sidebar]
-backgroundColor = "#0B1016"
-secondaryBackgroundColor = "#121923"
-textColor = "#ECE7DB"
-borderColor = "#232D3A"
+backgroundColor = "#150F1D"
+secondaryBackgroundColor = "#1F1629"
+textColor = "#F5E9D8"
+borderColor = "#33253F"

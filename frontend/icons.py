@@ -37,9 +37,10 @@ def data_uri(name: str, stroke: float = 1.7) -> str:
     return "data:image/svg+xml;base64," + base64.b64encode(raw.encode()).decode()
 
 
-LOGO_MARK = ('<svg class="logo" width="34" height="34" viewBox="0 0 256 256" aria-hidden="true"><rect width="256" height="256" rx="58" '
-             'fill="#17463F"/><path d="M72 196L128 64L184 196" fill="none" stroke="#FBF8F1" stroke-width="20" stroke-linecap="round" '
-             'stroke-linejoin="round"/><path d="M96 152h64M92 174h72" stroke="#FBF8F1" stroke-width="10" stroke-linecap="round"/></svg>')
+LOGO_MARK = ('<svg class="logo" width="38" height="38" viewBox="0 0 256 256" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">'
+             '<stop offset="0" stop-color="#0F8B7F"/><stop offset="1" stop-color="#46BE96"/></linearGradient></defs><rect width="256" height="256" rx="66" fill="url(#lg)"/>'
+             '<path d="M70 200L128 60L186 200" fill="none" stroke="#FFF9EE" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>'
+             '<path d="M96 154h64" stroke="#FFB347" stroke-width="12" stroke-linecap="round"/><path d="M90 178h76" stroke="#FF7A59" stroke-width="12" stroke-linecap="round"/></svg>')
 
 EMPTY_SHEET = ('<svg width="120" height="96" viewBox="0 0 120 96" fill="none" aria-hidden="true"><rect x="18" y="8" width="72" height="80" rx="6" '
                'fill="var(--surface)" stroke="var(--rule2)" stroke-width="1.5"/><path d="M30 28h48M30 40h48M30 52h30" stroke="var(--rule2)" '
@@ -50,5 +51,5 @@ EMPTY_SHEET = ('<svg width="120" height="96" viewBox="0 0 120 96" fill="none" ar
 
 
 LOGO_MARK_LIGHT = ('<svg class="logo" width="38" height="38" viewBox="0 0 256 256" aria-hidden="true"><rect width="256" height="256" rx="58" '
-                   'fill="#FBF8F1"/><path d="M72 196L128 64L184 196" fill="none" stroke="#17463F" stroke-width="20" stroke-linecap="round" '
-                   'stroke-linejoin="round"/><path d="M96 152h64M92 174h72" stroke="#17463F" stroke-width="10" stroke-linecap="round"/></svg>')
+                   'fill="#FBF8F1"/><path d="M72 196L128 64L184 196" fill="none" stroke="#0F8B7F" stroke-width="20" stroke-linecap="round" '
+                   'stroke-linejoin="round"/><path d="M96 152h64M92 174h72" stroke="#0F8B7F" stroke-width="10" stroke-linecap="round"/></svg>')

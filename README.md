@@ -156,15 +156,16 @@ parallel batches · per-task models · reuse for identical files · supplier-ide
 VAT profiles (`ACORA_VAT_PROFILE=tn|fr|ma`) · real login · `.eml`/IMAP intake with de-duplication · SMTP with verified TLS ·
 Anthropic API mode · backup/restore (`python -m tools.backup create|restore`) · schema migration v9 · accuracy benchmark.
 
-## 12. Design: "The Ledger Desk"
-A calm, ledger-inspired interface for people who read numbers all day: warm paper and ink, **serif voice / sans for work / monospaced figures**
-(IBM Plex + Source Serif, self-hosted, Arabic in IBM Plex Sans Arabic), hairline rules, dotted leaders, a **double rule under totals**,
-a vermilion **margin tick** on the active page, a **rubber-stamp** when a decision is recorded, and restrained motion (disabled for
-`prefers-reduced-motion`). Light "Paper" and dark "Ink" themes (menu ⋮ → Settings → Theme, or follow your OS). Every element and its
-treatment is tracked in [`docs/DESIGN_PLAN.md`](docs/DESIGN_PLAN.md).
+## 12. Design: "Sunlit Sand"
+A warm, lively interface: a **beige base with a soft sunrise glow**, a different colour for every number (sky, sun, teal, coral, leaf), colourful
+navigation icons, a rainbow accent under every title, pill buttons that bounce, cards that lift when you point at them, friendly type
+(Fraunces for headings, Nunito for text, IBM Plex Mono for figures, IBM Plex Sans Arabic for right-to-left text; all self-hosted) and a rubber
+stamp when a decision is recorded. Light "Sunlit Sand" and dark "Plum Night" themes (menu ⋮ → Settings → Theme, or follow your OS), a
+language selector (English / Français / العربية), and motion that switches off for `prefers-reduced-motion`.
+Every element is tracked in [`docs/DESIGN_PLAN.md`](docs/DESIGN_PLAN.md).
 
 | | |
 |---|---|
 | ![login](docs/img/ui_login_light.png) | ![dashboard](docs/img/ui_dashboard_light.png) |
 | ![inbox](docs/img/ui_inbox_priority.png) | ![ledger](docs/img/ui_extracted_ledger.png) |
-| ![stamp](docs/img/ui_decision_stamp.png) | ![dark](docs/img/ui_dashboard_dark.png) |
+| ![dark](docs/img/ui_dashboard_dark.png) | ![approval](docs/img/ui_approval_dark.png) |
