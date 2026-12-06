@@ -1,4 +1,4 @@
-"""Accuracy benchmark for the whole ACORA pipeline (real Claude, real OCR, real database).
+"""Accuracy benchmark for the whole ACORA pipeline (real AI, real OCR, real database).
 
     python -m tools.benchmark                       # 36 labelled SYNTHETIC invoices (default)
     python -m tools.benchmark --n 60 --seed 7

@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend import request_service as svc
-from backend.ai_engine import ask_claude
+from backend.ai_engine import ask_ai
 from backend.request_classifier import AnalysisFailure, TYPE_LABELS, classify_request, compute_missing, rule_classify
 from database.models import RequestAnalysis, User
 

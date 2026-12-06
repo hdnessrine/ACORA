@@ -1,4 +1,4 @@
-"""Fictitious demo inbox (5 invoices/requests + 1 bank statement): builds REAL RFC 822 emails (headers, UTF-8 subjects, PDF attachments) and imports
+"""Synthetic sample inbox (test data only) (5 invoices/requests + 1 bank statement): builds REAL RFC 822 emails (headers, UTF-8 subjects, PDF attachments) and imports
 them through the same intake as a live mailbox. Fixed Message-IDs mean loading twice never duplicates."""
 from email.message import EmailMessage
 
@@ -18,7 +18,7 @@ def _eml(sender: str, name: str, subject: str, body: str, files: list[tuple[str,
     return m.as_bytes()
 
 
-def demo_emails(sender: str, name: str, tag: str) -> list[bytes]:
+def sample_emails(sender: str, name: str, tag: str) -> list[bytes]:
     good = make_invoice_pdf("Tunisie Fournitures SA", "F-2026-0142", "2026-11-18",
                             [("Papier A4 (carton)", 10, 18.5), ("Toner imprimante", 2, 95.0)])
     bad = make_invoice_pdf("Atelier Mécanique Gafsa", "FA-8841", "2026-11-25", [("Révision camion", 1, 420.0)],
@@ -33,11 +33,11 @@ def demo_emails(sender: str, name: str, tag: str) -> list[bytes]:
          [("releve_novembre.pdf", make_bank_statement_pdf(name, "Banque Fictive", "TN59 1000 6035 1835 9847 8831", ("2026-11-01", "2026-11-30"), 5000.0,
                                                            [("2026-11-20", "VIR Tunisie Fournitures SA", -446.250), ("2026-11-28", "Versement client Atlas", 1200.000)]))]),
     ]
-    return [_eml(sender, name, subj, body, files, f"<demo-{tag}-{i}@acora.demo>") for i, (subj, body, files) in enumerate(specs)]
+    return [_eml(sender, name, subj, body, files, f"<sample-{tag}-{i}@acora.test>") for i, (subj, body, files) in enumerate(specs)]
 
 
-def load_demo_inbox(s, user: User) -> int:
-    """Import the demo emails for the firm's first client. Returns how many NEW requests were created."""
+def load_sample_inbox(s, user: User) -> int:
+    """Import the sample emails for the firm's first client. Returns how many NEW requests were created."""
     client = s.scalars(select(Client).where(Client.firm_id == user.firm_id, Client.reference != mail_intake.UNASSIGNED_REF)
                        .order_by(Client.id)).first()
     if client is None:
@@ -45,7 +45,21 @@ def load_demo_inbox(s, user: User) -> int:
     if not client.contact_email:
         client.contact_email = f"contact@{client.name.split()[0].lower()}.example"
     created = 0
-    for raw in demo_emails(client.contact_email, client.name, f"{user.firm_id}"):
+    for raw in sample_emails(client.contact_email, client.name, f"{user.firm_id}"):
         res = mail_intake.intake_email(s, user, raw, source="email")
         created += 0 if res.duplicate else 1
     return created
+
+
+def seed_firms(s) -> None:
+    """Two synthetic firms with clients and accountants, for the tests."""
+    from database.models import Firm
+    f1, f2 = Firm(name="Cabinet Atlas Conseil"), Firm(name="Cabinet Horizon Audit")
+    s.add_all([f1, f2])
+    s.flush()
+    s.add_all([Client(firm_id=f1.id, name="Société Sahara Import SARL", reference="CLI-001", contact_email="contact@sahara-import.example"),
+               Client(firm_id=f1.id, name="Boulangerie El Amel", reference="CLI-002", contact_email="elamel@boulangerie.example"),
+               Client(firm_id=f2.id, name="Studio Nour Design", reference="CLI-001", contact_email="hello@nour-design.example")])
+    s.flush()
+    s.add_all([User(firm_id=f1.id, name="Amira Ben Salem (Accountant, Atlas)", role="accountant"),
+               User(firm_id=f2.id, name="Sami Haddad (Accountant, Horizon)", role="accountant")])

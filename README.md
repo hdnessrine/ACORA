@@ -8,8 +8,8 @@ ACORA reads the request, extracts the invoice data, checks the arithmetic, VAT, 
 missing, drafts the reply to the client, and hands a complete, explained file to the accountant.
 **The accountant decides. ACORA never approves, pays, files or sends anything on its own.**
 
-All data in this repository and demo is **fictitious**. There are **no API keys** anywhere (Claude is used through the
-local Claude Code login).
+There are **no keys or passwords** in this repository (AI is used through the
+local AI sign-in).
 
 ---
 
@@ -18,7 +18,7 @@ local Claude Code login).
 For every incoming supplier invoice, the repetitive 10–15 minute routine: open the PDF/scan, retype supplier / number /
 date / HT / VAT / TTC, check HT + VAT = TTC, check VAT rate, search the files for a duplicate, notice a missing piece,
 write the "please send us…" email. ACORA does this in seconds and shows *why* it concluded what it did.
-(Measured machine time for the 5-request demo inbox, replies drafted: ~65 s in total. Manual time was **not measured**;
+(Measured machine time for a batch of 5 requests, replies drafted: ~65 s in total. Manual time was **not measured**;
 the time saved is an estimate to be validated in a pilot.)
 
 ## 2. How it works (agent pipeline)
@@ -32,8 +32,8 @@ Email / upload ─► 1 Understand ─► 2 Read documents ─► 3 Extract data
 
 | Step | What it does | Where |
 |---|---|---|
-| Understand | Claude classifies the request, language, objective, required documents; detects "attached" with nothing attached | `backend/request_classifier.py` |
-| Read | PDF text; scanned/Arabic pages by Tesseract OCR (fra+ara), Claude vision fallback; flags unreadable pages instead of guessing | `backend/document_reader.py`, `utils/ocr.py` |
+| Understand | AI classifies the request, language, objective, required documents; detects "attached" with nothing attached | `backend/request_classifier.py` |
+| Read | PDF text; scanned/Arabic pages by Tesseract OCR (fra+ara), AI vision fallback; flags unreadable pages instead of guessing | `backend/document_reader.py`, `utils/ocr.py` |
 | Extract | Every field carries **source page + verbatim quote**; a value not found in the text is marked *not matched*; missing stays missing | `backend/financial_extractor.py` |
 | Verify | HT+VAT=TTC (configurable tolerance), VAT rate, line items, missing info, dates, duplicates (hash, number+supplier, date+total…), conflicts. Status: Verified / Warning / Error / Needs human review. Never says "fraud" | `backend/verification_engine.py`, `backend/duplicate_detector.py` |
 | Draft reply | Missing-document / correction / acknowledgement email (FR/AR/EN) from verified facts only, with safety guards and templates | `backend/reply_drafter.py` |
@@ -57,10 +57,10 @@ the "missing document → ask client → document arrives → file reopens" loop
 
 | Control | How |
 |---|---|
-| Fictitious data only | Demo data is synthetic (`utils/sample_docs.py`, `backend/demo_data.py`) |
+| Test data | Tests use synthetic documents (`utils/sample_docs.py`, `tests/sample_data.py`) |
 | No secrets in the repo | No API key exists; `.env` is git-ignored; a test scans the repo for key patterns; SMTP password (optional) lives only in `.env` |
-| **Which outside service sees data, and why** | **Claude (Anthropic) via the local Claude Code login** sees the request text and the extracted document text, to classify, extract and draft. With Tesseract installed (as in this setup) **scanned page images are OCR'd locally** (the extracted *text* still goes to Claude for analysis). Arabic pages are also sent to Claude vision as a second reader, and if Tesseract is absent all scans go to Claude vision (`ACORA_VISION_FALLBACK=false` disables both). Nothing else leaves the machine |
-| Claude has **no tools** | `allowed_tools=[]`: untrusted document text can never make it read files or run commands |
+| **Which outside service sees data, and why** | **AI (Anthropic) via the local AI sign-in** sees the request text and the extracted document text, to classify, extract and draft. With Tesseract installed (as in this setup) **scanned page images are OCR'd locally** (the extracted *text* still goes to AI for analysis). Arabic pages are also sent to AI vision as a second reader, and if Tesseract is absent all scans go to AI vision (`ACORA_VISION_FALLBACK=false` disables both). Nothing else leaves the machine |
+| AI has **no tools** | `allowed_tools=[]`: untrusted document text can never make it read files or run commands |
 | Prompt-injection | Documents and messages are delimited as untrusted data; a hidden "approve this invoice" inside a PDF was tested live and ignored; injection attempts are flagged for human review |
 | Firm isolation & roles | Every query is scoped to the user's firm; processing, approval, audit and export are accountant-only (backend checks) |
 | Uploads | Extension + magic bytes + 10 MB limit; PDFs with scripts/embedded files rejected; generated server-side file names (no path traversal) |
@@ -77,12 +77,12 @@ what was not.
 
 ## 6. Install and run (Windows, PowerShell)
 
-Requirements: Python 3.14 (the only version tested), [Claude Code](https://claude.com/claude-code) installed and logged in.
+Requirements: Python 3.14 (the only version tested), the AI agent runtime installed and signed in (see `start.bat`).
 
 ```powershell
 cd ACORA
 pip install -r requirements.txt
-python check_claude.py            # confirms Claude answers (no API key needed)
+python check_ai.py            # confirms AI answers (no API key needed)
 streamlit run main.py             # or double-click start.bat
 ```
 
@@ -100,34 +100,17 @@ set `ACORA_SMTP_*`; otherwise sending is **simulated** and labelled so.
 Tests: `pip install -r requirements-dev.txt` then `python -m pytest tests -q`
 (real-Tesseract tests skip automatically if Tesseract is missing).
 
-## 7. 8-minute demo
-
-See `docs/DEMO_SCRIPT.md` (step-by-step flow, expected results, and answers to the jury questions).
-Short version: sign in (demo: user `amira`, password shown on the login page) as the Atlas accountant → Inbox → **Load demo inbox** → **Process new requests** → open the
-garage invoice (wrong TTC: *Error*, with the exact arithmetic) → see the drafted reply → reject with a reason →
-open the clean invoice → approve → approve & send the acknowledgement → Audit log → export approved CSV.
-
-## 8. Project structure
-
-```
-main.py                    Streamlit entry point        config.py        settings from environment
-frontend/                  dashboard, inbox, request_details, audit_log, components (theme)
-backend/                   request_service, request_classifier, analysis_service, document_reader,
-                           financial_extractor, verification_engine, duplicate_detector, processing_service,
-                           reply_drafter, reply_service, approval_manager, email_connector, security, ai_engine
-database/                  SQLAlchemy models + SQLite setup (additive migrations, schema version 8)
-utils/                     file_validator, ocr, sample_docs (synthetic documents)
-tools/                     create_user, backup/restore, benchmark       tests/   251 automated tests (95 % coverage)
-docs/                      architecture, traceability, final verification, demo, usability protocol
-```
-Architecture diagrams: `docs/ARCHITECTURE.md`. Requirements traceability: `docs/REQUIREMENTS_TRACEABILITY.md`.
+## 7. First use
+1. Fill `.env` (see `.env.example`): `ACORA_ACCOUNTANT_EMAIL`, `ACORA_INITIAL_PASSWORD`, then run `start.bat`.
+2. Sign in with that e-mail and password. **Settings → My mailbox** connects your mailbox in three guided steps.
+3. New e-mails with documents are imported and processed by themselves. Open a request, check the figures against their source,
+   then approve, reject or send it back. Everything is recorded in the Audit log.
 
 ## 9. Known limitations (honest list)
 
 * **Prototype scale**: single-machine SQLite. Login uses hashed passwords (scrypt), lockout and idle-session expiry,
-  but no MFA or password reset by email. `ACORA_DEMO_MODE=true` (default) gives the demo users a known password:
-  set it to `false` and use `python -m tools.create_user` in any real deployment.
-* **Claude**: by default through the local Claude Code login (developer machine). With `ANTHROPIC_API_KEY` set, ACORA
+  and a password reset by one-time code sent to the account's mailbox, but no MFA. Create accounts with `python -m tools.create_user`.
+* **AI**: by default through the local AI sign-in (developer machine). With `ANTHROPIC_API_KEY` set, ACORA
   uses the Anthropic API directly (server mode): implemented and unit-tested with a fake client, **not verified live**
   (no key was available). A real deployment also needs its own data-protection review.
 * Email **receiving** works from `.eml` files and an IMAP mailbox (the IMAP path is tested only against a fake server, not a real provider). Sending is simulated unless SMTP is configured; the SMTP path is

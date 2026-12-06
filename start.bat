@@ -2,10 +2,10 @@
 cd /d "%~dp0"
 echo [ACORA] Installing dependencies...
 pip install -q -r requirements.txt
-echo [ACORA] Testing Claude connection...
-python check_claude.py
+echo [ACORA] Testing AI connection...
+python check_ai.py
 if errorlevel 1 (
-  echo [ACORA] Claude check failed. Make sure Claude Code is installed and logged in.
+  echo [ACORA] AI check failed. Make sure the AI runtime is installed and logged in.
   pause
   exit /b 1
 )

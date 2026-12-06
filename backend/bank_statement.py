@@ -13,7 +13,7 @@ from typing import Callable
 
 from pydantic import BaseModel, Field, ValidationError, field_validator, model_validator
 
-from backend.ai_engine import ask_claude
+from backend.ai_engine import ask_ai
 from backend.financial_extractor import (AIField, ExtractionFailure, FieldResult, _as_text, _extract_json, _is_grounded, null_to_empty,
                                          _normalise, _number_in_text, parse_amount, parse_date)
 from utils.anonymize import mask_text
@@ -110,7 +110,7 @@ and "interpretation_notes": string."""
 
 def extract_statement(pages: list[tuple[int, str]], llm: Callable[[str, str], str] | None = None, max_attempts: int = 2,
                       client_name: str | None = None) -> StatementData:
-    llm = llm or (lambda p, s: ask_claude(p, s, task="extract"))
+    llm = llm or (lambda p, s: ask_ai(p, s, task="extract"))
     if not any(t.strip() for _, t in pages):
         raise ExtractionFailure("error", "There is no readable text to extract from.")
     masked = [(n, mask_text(t)) for n, t in pages]

@@ -1,4 +1,4 @@
-"""Hour 3 tests: AI understanding with a fake LLM (no network). Real Claude is checked separately."""
+"""Hour 3 tests: AI understanding with a fake LLM (no network). Real AI is checked separately."""
 import asyncio
 import json
 

@@ -1,5 +1,5 @@
-"""Create or update a user from the command line (production: ACORA_DEMO_MODE=false).
-    python -m tools.create_user --username amira --name "Amira Ben Salem" --firm "Cabinet Atlas Conseil" --role accountant
+"""Create or update a user from the command line .
+    python -m tools.create_user --username amira --name "Amira Ben Salem" --firm "Cabinet Atlas Conseil" --role accountant --email name@firm.com
 The password is asked interactively (never put in shell history or the repository)."""
 import argparse
 import getpass

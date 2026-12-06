@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from backend import analysis_service as an
 from backend import request_service as svc
-from backend.ai_engine import ask_claude
+from backend.ai_engine import ask_ai
 from backend.duplicate_detector import DocFacts
 from backend.bank_statement import (InvoiceRef, StatementData, extract_statement, is_statement_json, looks_like_statement)
 from backend.financial_extractor import AIField, ExtractionFailure, FIELD_NAMES, InvoiceData, _normalise, extract_invoice

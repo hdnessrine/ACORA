@@ -1,4 +1,4 @@
-"""Extracts invoice fields from document text with Claude and GROUNDS every field.
+"""Extracts invoice fields from document text with AI and GROUNDS every field.
 
 Each field keeps its source page and a verbatim quote. A field whose quote cannot be found in
 the page text is marked ungrounded (never silently trusted). Missing stays missing (None).
@@ -15,7 +15,7 @@ from typing import Callable, Literal
 
 from pydantic import BaseModel, Field, ValidationError, field_validator, model_validator
 
-from backend.ai_engine import ask_claude
+from backend.ai_engine import ask_ai
 from backend.security import detect_prompt_injection
 from utils.anonymize import mask_text, summary as mask_summary
 
@@ -288,7 +288,7 @@ def extract_invoice(pages: list[tuple[int, str]],
                     llm: Callable[[str, str], str] | None = None,
                     max_attempts: int = 2, client_name: str | None = None) -> InvoiceData:
     """pages: [(page_number, text)]. Raises ExtractionFailure (kind: invalid_response | error)."""
-    llm = llm or (lambda p, s: ask_claude(p, s, task="extract"))
+    llm = llm or (lambda p, s: ask_ai(p, s, task="extract"))
     original = {n: t for n, t in pages}
     masked_pages = [(n, mask_text(t)) for n, t in pages]
     mask_counts: dict = {}

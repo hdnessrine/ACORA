@@ -4,7 +4,7 @@
 accountant" from a claim into a measurement. Fictitious data only.
 
 ## Setup (5 min, before the session)
-1. `start.bat`, log in as the demo accountant, **Inbox → Load demo inbox → Process new requests**.
+1. `start.bat`, sign in as an accountant, **Inbox → Import emails**, then **Process new requests**.
 2. Give the participant **no explanation** beyond: *"You are an accountant at a small firm. Clients email invoices; this tool
    prepares them for you. You decide everything."*
 3. Screen/audio recording with consent; a second person takes notes and **does not help** (only note where they hesitate).

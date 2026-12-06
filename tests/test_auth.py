@@ -68,7 +68,7 @@ def test_client_role_and_passwordless_users_cannot_log_in(s):
             auth.authenticate(s, name, "correct-horse-battery")
 
 
-@pytest.mark.parametrize("bad", ["short", "password", "acora-demo-2026", "amira-amira-1"])
+@pytest.mark.parametrize("bad", ["short", "password", "password1234", "amira-amira-1"])
 def test_password_policy(s, bad):
     u = acc(s)
     with pytest.raises(AuthError):
@@ -87,20 +87,20 @@ def test_change_password_needs_old_one_and_audits_without_secrets(s):
     assert "brand-new-secret-9" not in blob and "correct-horse-battery" not in blob
 
 
-def test_demo_users_get_logins_only_in_demo_mode(tmp_path, monkeypatch):
+def test_first_run_creates_one_firm_and_the_configured_accountant(tmp_path, monkeypatch):
     from database import database as dbm
-    monkeypatch.setattr(dbm, "engine", dbm.make_engine(f"sqlite:///{tmp_path / 'd.db'}"))
     from sqlalchemy.orm import sessionmaker
+    monkeypatch.setattr(dbm, "engine", dbm.make_engine(f"sqlite:///{tmp_path / 'n.db'}"))
     monkeypatch.setattr(dbm, "SessionLocal", sessionmaker(bind=dbm.engine, expire_on_commit=False))
-    monkeypatch.setenv("ACORA_DEMO_MODE", "true")
+    monkeypatch.setenv("ACORA_ACCOUNTANT_EMAIL", "boss@firm.example"); monkeypatch.setenv("ACORA_INITIAL_PASSWORD", "first-run-pass-1")
     dbm.init_db()
     with dbm.session_scope() as sess:
-        names = {u.username for u in sess.scalars(select(User))}
-        assert {"amira", "sami"} <= names
-        assert auth.authenticate(sess, "amira", auth.DEMO_PASSWORD).role == "accountant"
-    monkeypatch.setattr(dbm, "engine", dbm.make_engine(f"sqlite:///{tmp_path / 'prod.db'}"))
+        us = list(sess.scalars(select(User)))
+        assert [(u.username, u.email) for u in us] == [("boss", "boss@firm.example")]
+        assert auth.authenticate(sess, "boss@firm.example", "first-run-pass-1").role == "accountant"
+    monkeypatch.setattr(dbm, "engine", dbm.make_engine(f"sqlite:///{tmp_path / 'p.db'}"))
     monkeypatch.setattr(dbm, "SessionLocal", sessionmaker(bind=dbm.engine, expire_on_commit=False))
-    monkeypatch.setenv("ACORA_DEMO_MODE", "false")
+    monkeypatch.setenv("ACORA_ACCOUNTANT_EMAIL", "")
     dbm.init_db()
     with dbm.session_scope() as sess:
-        assert all(not u.password_hash for u in sess.scalars(select(User)))          # production: nobody can log in until set
+        assert not list(sess.scalars(select(User)))                      # no address configured: nobody, create one with tools.create_user

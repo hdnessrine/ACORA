@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from backend import analysis_service as an
 from backend import processing_service as ps
 from backend import request_service as svc
-from backend.ai_engine import ask_claude
+from backend.ai_engine import ask_ai
 from backend.reply_drafter import CLIENT_FACING, ReplyFacts, draft_reply
 from backend.security import require_accountant
 from database.models import ReplyDraft, User

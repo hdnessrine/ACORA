@@ -304,8 +304,6 @@ button[data-baseweb="tab"][aria-selected="true"] { color: var(--brand); font-wei
 .loginpanel li svg { flex: none; margin-top: 2px; color: #9FE0CD; }
 .loginpanel .brandrow { display: flex; align-items: center; gap: .8rem; }
 .loginpanel .wm { font-family: "Fraunces", Georgia, serif; font-weight: 600; letter-spacing: .1em; font-size: 1.6rem; color: #FBF8F1; }
-.demo { margin-top: 1rem; padding: .75rem 1rem; border: 1px dashed var(--rule2); border-radius: 10px; color: var(--ink2); font-size: .85rem; background: var(--inset); }
-.demo b { color: var(--ink); } .demo code { background: var(--surface); padding: .05rem .35rem; border-radius: 4px; border: 1px solid var(--rule); }
 
 /* ---------- responsive ---------- */
 @media (max-width: 900px) {
@@ -392,7 +390,6 @@ button[data-baseweb="tab"][aria-selected="true"] { color: var(--coral); backgrou
 .lt tr.tot td { background: color-mix(in srgb, var(--teal) 10%, var(--inset)); border-top-color: var(--teal); }
 .principle { border: 2px dashed color-mix(in srgb, var(--teal) 45%, var(--rule2)); border-radius: 18px; background: color-mix(in srgb, var(--teal) 7%, var(--surface)); }
 .principle svg { color: var(--teal); }
-.demo { border: 2px dashed color-mix(in srgb, var(--sun) 60%, var(--rule2)); background: color-mix(in srgb, var(--sun) 12%, var(--surface)); border-radius: 16px; }
 .meter { height: 9px; background: color-mix(in srgb, var(--sun) 25%, var(--rule)); } .meter > i { background: linear-gradient(90deg, var(--teal), var(--leaf)); }
 .meter.low > i { background: linear-gradient(90deg, var(--coral), var(--sun)); }
 .tl::before { border-color: var(--surface); box-shadow: 0 0 0 2px var(--c, var(--rule2)); }

@@ -164,7 +164,7 @@ def test_parallel_batch_is_faster_than_sequential_and_loses_nothing(s):
     base = fake_llm(GOOD_EXTRACT)
 
     def slow(p, sp):
-        time.sleep(0.4)                                # simulate Claude latency
+        time.sleep(0.4)                                # simulate AI latency
         return base(p, sp)
     t = time.perf_counter()
     done, failed, err = ps.process_all_unprocessed(s, acc, llm=slow, workers=6)

@@ -41,14 +41,13 @@ MORE = {
     "Page": ("Page", "صفحة"),
     "ACORA assists only. It never approves invoices, pays, or files anything: every sensitive action requires an accountant’s explicit approval.": ("ACORA assiste seulement. Il n'approuve, ne paie et ne dépose jamais rien : toute action sensible exige l'approbation explicite d'un comptable.", "ACORA يساعد فقط. لا يوافق على الفواتير ولا يدفع ولا يودع شيئاً: كل إجراء حساس يتطلب موافقة صريحة من المحاسب."),
     "Clients email their documents to the firm. Bring a few in and let ACORA prepare them.": ("Les clients envoient leurs documents par e-mail au cabinet. Importez-en quelques-uns et laissez ACORA les préparer.", "يرسل العملاء مستنداتهم بالبريد إلى المكتب. أدخل بعضها ودع ACORA يجهزها."),
-    "Open the Inbox and click “Load demo inbox” (or import .eml files / upload documents).": ("Ouvrez la boîte de réception et cliquez sur « Charger la boîte démo » (ou importez des .eml / des documents).", "افتح صندوق الوارد واضغط «تحميل صندوق العرض» (أو استورد ملفات .eml / مستندات)."),
     "Click “Process new requests”: ACORA understands, reads, extracts, verifies and drafts replies.": ("Cliquez sur « Traiter les nouvelles demandes » : ACORA comprend, lit, extrait, vérifie et rédige les réponses.", "اضغط «معالجة الطلبات الجديدة»: ACORA يفهم ويقرأ ويستخرج ويتحقق ويكتب الردود."),
     "Open a request, check the figures against their source, then approve, reject or send it back.": ("Ouvrez une demande, vérifiez les chiffres par rapport à leur source, puis approuvez, rejetez ou renvoyez.", "افتح طلباً وقارن الأرقام بمصدرها ثم وافق أو ارفض أو أعده للتصحيح."),
     "Subject": ("Objet", "الموضوع"), "Status": ("Statut", "الحالة"), "Not processed yet": ("Pas encore traité", "لم تتم معالجته بعد"), "Verification error": ("Erreur de vérification", "خطأ في التحقق"),
     "Verification needs human review": ("La vérification demande une revue humaine", "التحقق يحتاج مراجعة بشرية"), "Verified: awaiting your approval": ("Vérifié : en attente de votre approbation", "تم التحقق: بانتظار موافقتك"),
     "Waiting for documents": ("En attente de documents", "بانتظار المستندات"), "Requires correction": ("Correction requise", "يتطلب تصحيحاً"), "Pending review": ("En attente de revue", "بانتظار المراجعة"),
     "Received": ("Reçue", "مستلمة"), "Approved": ("Approuvée", "موافق عليها"), "Rejected": ("Rejetée", "مرفوضة"), "Processing": ("En traitement", "قيد المعالجة"),
-    "Needs attention": ("À traiter", "تحتاج انتباهاً"), "Navigation": ("Navigation", "التنقل"), "Fictitious data only": ("Données fictives uniquement", "بيانات وهمية فقط"),
+    "Needs attention": ("À traiter", "تحتاج انتباهاً"), "Navigation": ("Navigation", "التنقل"), 
     "Total requests": ("Demandes totales", "إجمالي الطلبات"), "all time": ("depuis le début", "منذ البداية"), "awaiting a decision": ("en attente de décision", "بانتظار قرار"),
     "analysed by ACORA": ("analysées par ACORA", "حللها ACORA"), "corrections, rejections": ("corrections, rejets", "تصحيحات، رفض"), "released by you": ("validées par vous", "أُفرج عنها بواسطتك"),
     "highest priority first": ("priorité la plus haute d'abord", "الأعلى أولوية أولاً"), "measured, with an assumed manual baseline": ("mesuré, avec une base manuelle estimée", "مقيس، مع مرجع يدوي مفترض"),
@@ -67,7 +66,7 @@ MORE = {
     "Email files (.eml)": ("Fichiers e-mail (.eml)", "ملفات البريد (.eml)"), "Documents (PDF, JPG, PNG — max 10 MB)": ("Documents (PDF, JPG, PNG — 10 Mo max)", "المستندات (PDF, JPG, PNG — 10 ميغابايت كحد أقصى)"),
     "Fetch new emails from the mailbox": ("Récupérer les nouveaux e-mails", "جلب الرسائل الجديدة من الصندوق"), "For every new request: understand, read documents, extract data, verify": ("Pour chaque nouvelle demande : comprendre, lire les documents, extraire, vérifier", "لكل طلب جديد: الفهم وقراءة المستندات والاستخراج والتحقق"),
     "Nothing matches": ("Aucun résultat", "لا نتائج"), "No request fits this search or status. Clear the filters to see everything.": ("Aucune demande ne correspond. Effacez les filtres pour tout voir.", "لا طلب يطابق البحث. امسح المرشحات لعرض كل شيء."),
-    "No client email has arrived yet.": ("Aucun e-mail client reçu pour l'instant.", "لم تصل رسائل من العملاء بعد."), "The demo emails are already in the inbox.": ("Les e-mails de démonstration sont déjà dans la boîte.", "رسائل العرض موجودة بالفعل في الصندوق."),
+    "No client email has arrived yet.": ("Aucun e-mail client reçu pour l'instant.", "لم تصل رسائل من العملاء بعد."), 
     "Recommended: only approved data should reach accounting software": ("Recommandé : seules les données approuvées doivent atteindre le logiciel comptable", "موصى به: يجب ألا تصل إلى البرنامج المحاسبي إلا البيانات المعتمدة"),
     "Contains extracted invoice data and its verification status. Handle as confidential.": ("Contient les données de facture extraites et leur statut de vérification. Confidentiel.", "يحتوي على بيانات الفواتير المستخرجة وحالة التحقق. تعامل معه كسرّي."),
     "Download acora_export.csv": ("Télécharger acora_export.csv", "تنزيل acora_export.csv"), "Download acora_journal.csv": ("Télécharger acora_journal.csv", "تنزيل acora_journal.csv"), "Download acora_export.xlsx": ("Télécharger acora_export.xlsx", "تنزيل acora_export.xlsx"),
@@ -82,7 +81,7 @@ MORE = {
     "Supplier (issuer)": ("Fournisseur (émetteur)", "المورد (المُصدر)"), "Supplier ID": ("Identifiant fournisseur", "معرّف المورد"), "Customer (billed to)": ("Client (facturé)", "الزبون (المفوتَر)"), "Invoice no.": ("N° de facture", "رقم الفاتورة"),
     "Invoice date": ("Date de facture", "تاريخ الفاتورة"), "Due date": ("Échéance", "تاريخ الاستحقاق"), "Description": ("Description", "الوصف"), "VAT rate (%)": ("Taux de TVA (%)", "نسبة الضريبة (%)"),
     "Total HT": ("Total HT", "المجموع قبل الضريبة"), "VAT amount": ("Montant de TVA", "مبلغ الضريبة"), "Total TTC": ("Total TTC", "المجموع بعد الضريبة"),
-    "Tesseract OCR": ("OCR Tesseract", "OCR Tesseract"), "Claude vision (AI)": ("Vision Claude (IA)", "رؤية Claude (ذكاء اصطناعي)"), "Tesseract + Claude vision (two readers)": ("Tesseract + vision Claude (deux lecteurs)", "Tesseract + رؤية Claude (قارئان)"),
+    "Tesseract OCR": ("OCR Tesseract", "OCR Tesseract"), "AI vision (AI)": ("Vision AI (IA)", "رؤية AI (ذكاء اصطناعي)"), "Tesseract + AI vision (two readers)": ("Tesseract + vision AI (deux lecteurs)", "Tesseract + رؤية AI (قارئان)"),
     "Request for missing documents": ("Demande de documents manquants", "طلب مستندات ناقصة"), "Request for a corrected document": ("Demande d'un document corrigé", "طلب مستند مصحح"), "Acknowledgement of receipt": ("Accusé de réception", "إشعار استلام"),
     "Bank": ("Banque", "البنك"), "Account holder": ("Titulaire du compte", "صاحب الحساب"), "Account number": ("Numéro de compte", "رقم الحساب"), "Period start": ("Début de période", "بداية الفترة"), "Period end": ("Fin de période", "نهاية الفترة"),
     "Opening balance": ("Solde d'ouverture", "الرصيد الافتتاحي"), "Closing balance": ("Solde de clôture", "الرصيد الختامي"),
@@ -108,7 +107,7 @@ MORE = {
     "Add a comment (visible to your firm only)": ("Ajouter un commentaire (visible par votre cabinet uniquement)", "أضف تعليقاً (يظهر لمكتبك فقط)"), "This request cannot be shown": ("Cette demande ne peut pas être affichée", "لا يمكن عرض هذا الطلب"),
     "No documents attached yet": ("Aucun document joint", "لا مستندات مرفقة بعد"), "Use “Add documents” below, or wait for the client’s reply.": ("Utilisez « Ajouter des documents » ci-dessous ou attendez la réponse du client.", "استخدم «إضافة مستندات» أدناه أو انتظر رد العميل."),
     "ACORA is working: understanding, reading, extracting and verifying (can take a minute)...": ("ACORA travaille : compréhension, lecture, extraction et vérification (jusqu'à une minute)...", "ACORA يعمل: فهم وقراءة واستخراج وتحقق (قد يستغرق دقيقة)..."),
-    "Nothing to preview": ("Rien à afficher", "لا شيء للمعاينة"), "This request has no documents yet.": ("Cette demande n'a pas encore de documents.", "لا مستندات لهذا الطلب بعد."), "Claude is analysing the request...": ("Claude analyse la demande...", "Claude يحلل الطلب..."),
+    "Nothing to preview": ("Rien à afficher", "لا شيء للمعاينة"), "This request has no documents yet.": ("Cette demande n'a pas encore de documents.", "لا مستندات لهذا الطلب بعد."), "AI is analysing the request...": ("AI analyse la demande...", "AI يحلل الطلب..."),
     "This request needs a human to classify it.": ("Cette demande doit être classée par une personne.", "هذا الطلب يحتاج إلى تصنيف بشري."), "Direction unknown": ("Sens inconnu", "الاتجاه غير معروف"), "Correct a value": ("Corriger une valeur", "تصحيح قيمة"),
     "Fix a wrong or missing value. The change (before, after, who, why) is recorded and the file is verified again.": ("Corrigez une valeur fausse ou manquante. La modification (avant, après, qui, pourquoi) est enregistrée et le dossier est revérifié.", "صحّح قيمة خاطئة أو ناقصة. يُسجَّل التغيير (قبل، بعد، من، لماذا) ويُعاد التحقق من الملف."),
     "Matches document": ("Conforme au document", "مطابق للمستند"), "Not found in text": ("Introuvable dans le texte", "غير موجود في النص"), "Field": ("Champ", "الحقل"), "Value": ("Valeur", "القيمة"), "Source quote": ("Citation source", "الاقتباس المصدر"),
@@ -130,7 +129,7 @@ MORE = {
     "Your account, language, the AI engine and what is switched on. Secrets are never shown here.": ("Votre compte, la langue, le moteur IA et ce qui est activé. Les secrets ne sont jamais affichés.", "حسابك واللغة ومحرك الذكاء وما هو مفعّل. لا تُعرض الأسرار هنا أبداً."),
     "Documents, replies and the assistant already work in French, Arabic and English. Interface translations need a native review.": ("Les documents, réponses et l'assistant fonctionnent déjà en français, arabe et anglais. Les traductions de l'interface doivent être relues par un locuteur natif.", "المستندات والردود والمساعد تعمل بالفرنسية والعربية والإنجليزية. ترجمات الواجهة تحتاج مراجعة من متحدث أصلي."),
     "Configure these in the .env file, then restart ACORA. See docs/WORKFLOWS.md.": ("Configurez-les dans le fichier .env puis redémarrez ACORA. Voir docs/WORKFLOWS.md.", "اضبطها في ملف .env ثم أعد تشغيل ACORA. راجع docs/WORKFLOWS.md."),
-    "Configured": ("Configuré", "مُعدّ"), "Not set": ("Non défini", "غير مضبوط"), "Setting": ("Paramètre", "الإعداد"), "Contacting Claude...": ("Connexion à Claude...", "جارٍ الاتصال بـ Claude..."), "Protection": ("Protection", "الحماية"), "State": ("État", "الحالة"), "Integration": ("Intégration", "التكامل"),
+    "Configured": ("Configuré", "مُعدّ"), "Not set": ("Non défini", "غير مضبوط"), "Setting": ("Paramètre", "الإعداد"), "Contacting AI...": ("Connexion à AI...", "جارٍ الاتصال بـ AI..."), "Protection": ("Protection", "الحماية"), "State": ("État", "الحالة"), "Integration": ("Intégration", "التكامل"),
     "Mode": ("Mode", "الوضع"), "Model override": ("Modèle imposé", "النموذج المحدد"), "Text sent to the AI": ("Texte envoyé à l'IA", "النص المرسل للذكاء الاصطناعي"), "Encryption key": ("Clé de chiffrement", "مفتاح التشفير"),
     "Stored files and message text": ("Fichiers stockés et texte des messages", "الملفات المخزنة ونصوص الرسائل"), "Session timeout": ("Expiration de session", "مهلة الجلسة"), "Your role": ("Votre rôle", "دورك"), "Your firm": ("Votre cabinet", "مكتبك"),
     "Sensitive actions": ("Actions sensibles", "الإجراءات الحساسة"), "Mailbox (IMAP)": ("Boîte mail (IMAP)", "صندوق البريد (IMAP)"), "Outgoing webhook (Zapier, Make, n8n)": ("Webhook sortant (Zapier, Make, n8n)", "ويب هوك صادر (Zapier, Make, n8n)"),
@@ -141,10 +140,10 @@ MORE = {
 MORE.update({
     "Adds 5 fictitious client emails (never twice)": ("Ajoute 5 e-mails clients fictifs (jamais deux fois)", "يضيف 5 رسائل عملاء وهمية (لا تتكرر)"),
     "Imported": ("Importé", "تم الاستيراد"), "Drop folder:": ("Dossier de dépôt :", "مجلد الإسقاط:"), "Mailbox fetched:": ("Boîte mail consultée :", "تم جلب البريد:"),
-    "Click “Load demo inbox” to receive five fictitious emails,": ("Cliquez sur « Charger la boîte démo » pour recevoir cinq e-mails fictifs,", "اضغط «تحميل صندوق العرض» لاستلام خمس رسائل وهمية،"),
+    
     "Only the saved text above is sent (save your edits first). It will be delivered by email through the configured SMTP server once you approve.": ("Seul le texte enregistré ci-dessus est envoyé (enregistrez d'abord). Il sera livré par e-mail via le serveur SMTP configuré après votre approbation.", "يُرسل النص المحفوظ أعلاه فقط (احفظ أولاً). سيُسلَّم بالبريد عبر خادم SMTP المضبوط بعد موافقتك."),
-    "Reading documents (scans and Arabic pages are sent to Claude vision if Tesseract is absent)...": ("Lecture des documents (les scans et pages arabes passent par la vision Claude si Tesseract est absent)...", "جارٍ قراءة المستندات (الممسوحات والصفحات العربية تُرسل لرؤية Claude إن غاب Tesseract)..."),
-    "Anthropic API (key in .env)": ("API Anthropic (clé dans .env)", "واجهة Anthropic (المفتاح في .env)"), "Claude via the Agent SDK (no API key, no tools)": ("Claude via l'Agent SDK (sans clé API, sans outils)", "Claude عبر Agent SDK (بدون مفتاح، بدون أدوات)"),
+    "Reading documents (scans and Arabic pages are sent to AI vision if Tesseract is absent)...": ("Lecture des documents (les scans et pages arabes passent par la vision AI si Tesseract est absent)...", "جارٍ قراءة المستندات (الممسوحات والصفحات العربية تُرسل لرؤية AI إن غاب Tesseract)..."),
+    "Anthropic API (key in .env)": ("API Anthropic (clé dans .env)", "واجهة Anthropic (المفتاح في .env)"), "AI via the Agent SDK (no API key, no tools)": ("AI via l'Agent SDK (sans clé API, sans outils)", "AI عبر Agent SDK (بدون مفتاح، بدون أدوات)"),
     "Your session expired. Please sign in again.": ("Votre session a expiré. Reconnectez-vous.", "انتهت جلستك. سجّل الدخول من جديد."), "Username": ("Nom d'utilisateur", "اسم المستخدم"),
     "Needs human review:": ("Revue humaine requise :", "تحتاج مراجعة بشرية:"), "File:": ("Dossier :", "الملف:"), "Verification then": ("Vérification puis", "التحقق ثم"),
 })
@@ -156,7 +155,7 @@ MORE.update({
     "Latest requests": ("Dernières demandes", "آخر الطلبات"), "Request status": ("Statut de la demande", "حالة الطلب"), "Verification result": ("Résultat de la vérification", "نتيجة التحقق"),
     "By month (HT)": ("Par mois (HT)", "حسب الشهر (قبل الضريبة)"), "Top suppliers (TTC)": ("Principaux fournisseurs (TTC)", "أهم الموردين (بعد الضريبة)"), "Top customers (TTC)": ("Principaux clients (TTC)", "أهم الزبائن (بعد الضريبة)"),
     "Expenses by category (HT, AI interpretation)": ("Dépenses par catégorie (HT, interprétation IA)", "المصروفات حسب الفئة (تفسير الذكاء الاصطناعي)"),
-    "Fictitious data only": ("Données fictives uniquement", "بيانات وهمية فقط"), "Nothing to show.": ("Rien à afficher.", "لا شيء للعرض."),
+    "Nothing to show.": ("Rien à afficher.", "لا شيء للعرض."),
 })
 
 MORE.update({
@@ -194,3 +193,11 @@ MORE.update({
 })
 
 MORE.update({"Keep me signed in on this computer": ("Rester connecté sur cet ordinateur", "ابقني مسجلاً على هذا الجهاز")})
+
+MORE.update({
+    "Connect your mailbox in Settings: new e-mails arrive here by themselves,": ("Connectez votre boîte mail dans Paramètres : les nouveaux e-mails arrivent ici tout seuls,", "اربط بريدك من الإعدادات: تصل الرسائل الجديدة إلى هنا تلقائياً،"),
+    "Connect your mailbox in Settings (or import .eml files / upload documents in the Inbox).": ("Connectez votre boîte mail dans Paramètres (ou importez des .eml / documents dans la boîte de réception).", "اربط بريدك من الإعدادات (أو استورد ملفات .eml / مستندات من صندوق الوارد)."),
+    "Each e-mail with documents becomes a request, processed automatically. You can also click “Process new requests”.": ("Chaque e-mail avec documents devient une demande, traitée automatiquement. Vous pouvez aussi cliquer sur « Traiter les nouvelles demandes ».", "كل رسالة تحتوي مستندات تصبح طلباً يُعالج تلقائياً. يمكنك أيضاً الضغط على «معالجة الطلبات الجديدة»."),
+})
+
+MORE.update({"Create your first client under “Client files”, then you can add requests here.": ("Créez d'abord votre premier client dans « Dossiers clients », puis ajoutez des demandes ici.", "أنشئ أول عميل من «ملفات العملاء» ثم أضف الطلبات هنا.")})

@@ -1,7 +1,7 @@
 """Encryption at rest (Fernet = AES-128-CBC + HMAC-SHA256, authenticated).
 
 Key: ACORA_ENCRYPTION_KEY (a Fernet key) from the environment / .env. If it is absent a key is generated once and stored in
-storage/.acora.key (git-ignored) so a local demo works out of the box. IN PRODUCTION set the variable and keep the key
+storage/.acora.key (git-ignored) so a local install works out of the box. IN PRODUCTION set the variable and keep the key
 OUT of the repository and OUT of the backups: a backup without the key is unreadable, by design.
 
 What is encrypted: every stored upload (files on disk) and the sensitive text columns (client message, page text, extracted

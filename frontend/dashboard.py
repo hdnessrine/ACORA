@@ -41,8 +41,8 @@ def render(user) -> None:
     if not stats["total"]:
         section("Getting started")
         empty_state("Your desk is empty", "Clients email their documents to the firm. Bring a few in and let ACORA prepare them.",
-                    ["Open the Inbox and click “Load demo inbox” (or import .eml files / upload documents).",
-                     "Click “Process new requests”: ACORA understands, reads, extracts, verifies and drafts replies.",
+                    ["Connect your mailbox in Settings (or import .eml files / upload documents in the Inbox).",
+                     "Each e-mail with documents becomes a request, processed automatically. You can also click “Process new requests”.",
                      "Open a request, check the figures against their source, then approve, reject or send it back."])
     else:
         if queue:

@@ -7,7 +7,7 @@ from typing import Callable
 
 from pydantic import BaseModel, Field, ValidationError
 
-from backend.ai_engine import ask_claude
+from backend.ai_engine import ask_ai
 
 
 class PlanInputs(BaseModel):
@@ -95,7 +95,7 @@ def generate_plan(i: PlanInputs, llm: Callable[[str, str], str] | None = None) -
                "projection": [{k: str(v) for k, v in r.items()} for r in rows]}
     prompt = f"<inputs>\n{json.dumps(payload['inputs'], ensure_ascii=False)}\n</inputs>\n<projection>\n{json.dumps(payload['projection'])}\n</projection>"
     try:
-        raw = (llm or (lambda p, sp: ask_claude(p, sp, task="draft")))(prompt, SYSTEM)
+        raw = (llm or (lambda p, sp: ask_ai(p, sp, task="draft")))(prompt, SYSTEM)
         text = PlanText.model_validate(json.loads(raw[raw.find("{"): raw.rfind("}") + 1]))
         blob = " ".join([text.executive_summary, text.market_analysis, text.offer, text.marketing, text.operations, *text.risks, *text.next_steps, *text.open_questions])
         if _numbers(blob) <= allowed_numbers(i, rows):

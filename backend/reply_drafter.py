@@ -12,7 +12,7 @@ from typing import Callable
 
 from pydantic import BaseModel, Field, ValidationError
 
-from backend.ai_engine import ask_claude
+from backend.ai_engine import ask_ai
 
 CLIENT_FACING = {  # verification check code -> issue key (anything else stays internal)
     "arith_total": "totals", "vat_rate_match": "vat", "line_arith": "totals", "lines_vs_ht": "totals",
@@ -142,7 +142,7 @@ def _guard(draft: Draft, f: ReplyFacts, facts_text: str) -> str | None:
 
 def draft_reply(f: ReplyFacts, llm: Callable[[str, str], str] | None = None) -> tuple[Draft, str]:
     """Returns (draft, source) where source is 'ai' or 'template' (also on any AI failure/guard rejection)."""
-    llm = llm or (lambda p, s: ask_claude(p, s, task="draft"))
+    llm = llm or (lambda p, s: ask_ai(p, s, task="draft"))
     facts_text = json.dumps({"language": f.language, "firm_name": f.firm_name, "missing_documents": f.missing_documents,
                              "problems": [{"file": n, "problem": ISSUE_TEXT["en"][k]} for n, k in f.issues]},
                             ensure_ascii=False)

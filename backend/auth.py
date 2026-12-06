@@ -12,12 +12,11 @@ from sqlalchemy.orm import Session
 
 from database.models import AuditEvent, User
 
-DEMO_PASSWORD = os.getenv("ACORA_DEMO_PASSWORD", "acora-demo-2026")   # DEMO ONLY: see ACORA_DEMO_MODE
 MAX_FAILED = 5
 LOCK_MINUTES = 5
 MIN_PASSWORD = 10
 _SCRYPT = dict(n=2 ** 14, r=8, p=1, maxmem=64 * 1024 * 1024, dklen=32)
-_COMMON = {"password", "motdepasse", "1234567890", "azertyuiop", "qwertyuiop", "acora-demo-2026"}
+_COMMON = {"password", "motdepasse", "1234567890", "azertyuiop", "qwertyuiop", "password1234"}
 
 
 class AuthError(Exception):

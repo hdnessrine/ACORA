@@ -1,4 +1,4 @@
-"""Engine/session handling and idempotent seeding of fictitious demo data."""
+"""Engine/session handling and first-run setup."""
 import os
 from contextlib import contextmanager
 from pathlib import Path
@@ -57,49 +57,30 @@ def init_db() -> None:
         elif int(row.value) < SCHEMA_VERSION:
             row.value = str(SCHEMA_VERSION)
         if s.scalar(select(Firm.id).limit(1)) is None:
-            _seed(s)
-        _prepare_demo_logins(s)
+            _first_run(s)
         _prepare_emails(s)
 
 
 def _prepare_emails(s: Session) -> None:
-    """The first accountant uses the mailbox ACORA watches (ACORA_ACCOUNTANT_EMAIL, else ACORA_IMAP_USER);
-    other users without an address get a clearly fictitious demo one in demo mode."""
+    """The first accountant uses the mailbox ACORA watches (ACORA_ACCOUNTANT_EMAIL, else ACORA_IMAP_USER)."""
     import os
     mailbox = (os.getenv("ACORA_ACCOUNTANT_EMAIL") or os.getenv("ACORA_IMAP_USER") or "").strip().lower()
     users = list(s.scalars(select(User).where(User.role == "accountant").order_by(User.id)))
     if mailbox and users and not any(u.email == mailbox for u in users):
         users[0].email = mailbox
-    if os.getenv("ACORA_DEMO_MODE", "true").lower() == "true":
-        for u in users:
-            if not u.email and u.username:
-                u.email = f"{u.username}@demo.acora.example"
 
 
-def _prepare_demo_logins(s: Session) -> None:
-    """Demo mode (default ON for the hackathon): give users without a login a username and the demo
-    password. Set ACORA_DEMO_MODE=false in a real deployment and create users with tools/create_user.py."""
+def _first_run(s: Session) -> None:
+    """Brand-new installation: one firm and, if ACORA_ACCOUNTANT_EMAIL is set, the first accountant (signs in with that address and
+    ACORA_INITIAL_PASSWORD). Without them, create the account with: python -m tools.create_user."""
     import os
-    if os.getenv("ACORA_DEMO_MODE", "true").lower() != "true":
-        return
-    from backend.auth import DEMO_PASSWORD, hash_password
-    for u in s.scalars(select(User).where(User.password_hash == "")):
-        if not u.username:
-            u.username = u.name.split()[0].lower()
-        u.password_hash = hash_password(DEMO_PASSWORD)
-
-
-def _seed(s: Session) -> None:
-    """Fictitious firms, clients and users only."""
-    f1, f2 = Firm(name="Cabinet Atlas Conseil"), Firm(name="Cabinet Horizon Audit")
-    s.add_all([f1, f2])
+    from backend.auth import hash_password
+    firm = Firm(name=os.getenv("ACORA_FIRM_NAME", "").strip() or "My firm")
+    s.add(firm)
     s.flush()
-    c1 = Client(firm_id=f1.id, name="Société Sahara Import SARL", reference="CLI-001", contact_email="contact@sahara-import.example")
-    c2 = Client(firm_id=f1.id, name="Boulangerie El Amel", reference="CLI-002", contact_email="elamel@boulangerie.example")
-    c3 = Client(firm_id=f2.id, name="Studio Nour Design", reference="CLI-001", contact_email="hello@nour-design.example")
-    s.add_all([c1, c2, c3])
-    s.flush()
-    s.add_all([
-        User(firm_id=f1.id, name="Amira Ben Salem (Accountant, Atlas)", role="accountant"),
-        User(firm_id=f2.id, name="Sami Haddad (Accountant, Horizon)", role="accountant"),
-    ])
+    email = os.getenv("ACORA_ACCOUNTANT_EMAIL", "").strip().lower()
+    if "@" in email:
+        local = email.split("@")[0]
+        pw = os.getenv("ACORA_INITIAL_PASSWORD", "")
+        s.add(User(firm_id=firm.id, name=os.getenv("ACORA_ACCOUNTANT_NAME", "").strip() or local, role="accountant", username=local,
+                   email=email, password_hash=hash_password(pw) if pw else ""))

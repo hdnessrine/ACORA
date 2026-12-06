@@ -3,8 +3,7 @@
 * The answer never reveals whether an address has an account (no user enumeration).
 * The code is 6 digits, valid 10 minutes, single use, at most 5 wrong tries; only a salted hash is stored.
 * At most 3 codes per account per 15 minutes. Every step is audited (never the code or the password).
-* The code is delivered by e-mail (SMTP). With no SMTP configured it is NEVER shown, except in demo mode where it is
-  returned so the hackathon demo still works (and the screen says so)."""
+* The code is only ever delivered by e-mail (SMTP); it is never shown on screen."""
 import hashlib
 import hmac
 import secrets
@@ -35,14 +34,16 @@ def _audit(s: Session, user: User, action: str, detail: str) -> None:
     s.add(AuditEvent(firm_id=user.firm_id, request_id=None, actor=user.name, action=action, detail=detail))
 
 
-def request_code(s: Session, email: str, demo: bool = False, now: datetime | None = None, connector=None) -> str | None:
-    """Sends a code if the address belongs to an accountant. Returns the code ONLY in demo mode with no real mail server,
-    otherwise None. The caller shows the same neutral message in every case."""
+def request_code(s: Session, email: str, now: datetime | None = None, connector=None) -> None:
+    """Sends a code if the address belongs to an accountant. The caller shows the same neutral message in every case."""
     now = now or datetime.utcnow()
     email = (email or "").strip().lower()
     user = s.scalars(select(User).where(User.email == email, User.role == "accountant")).first() if "@" in email else None
     if user is None:
         return None
+    connector = connector or get_connector()
+    if isinstance(connector, SimulatedConnector):
+        raise ResetError("E-mail sending is not set up yet, so a code cannot be sent. Sign in and connect your mailbox in Settings, or ask the person who installed ACORA.")
     recent = s.scalar(select(func.count()).select_from(PasswordReset).where(
         PasswordReset.user_id == user.id, PasswordReset.created_at > now - timedelta(minutes=WINDOW_MINUTES)))
     if recent >= MAX_CODES:
@@ -50,15 +51,11 @@ def request_code(s: Session, email: str, demo: bool = False, now: datetime | Non
     code = f"{secrets.randbelow(10 ** 6):06d}"
     salt = secrets.token_hex(8)
     s.add(PasswordReset(user_id=user.id, salt=salt, code_hash=_hash(code, salt), expires_at=now + timedelta(minutes=CODE_MINUTES), created_at=now))
-    connector = connector or get_connector()
     body = (f"Your ACORA password-reset code is {code}.\nIt is valid for {CODE_MINUTES} minutes and can be used once.\n"
             "If you did not ask for it, ignore this message: your password has not changed.")
-    simulated = isinstance(connector, SimulatedConnector)
-    if not simulated:
-        connector.send(user.email, "ACORA: your password-reset code", body)
-    _audit(s, user, "password_reset_requested", "one-time code " + ("e-mailed" if not simulated else "generated (no mail server configured)"))
+    connector.send(user.email, "ACORA: your password-reset code", body)
+    _audit(s, user, "password_reset_requested", "one-time code e-mailed")
     s.flush()
-    return code if (simulated and demo) else None
 
 
 def reset_password(s: Session, email: str, code: str, new_password: str, now: datetime | None = None) -> User:

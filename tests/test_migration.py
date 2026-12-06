@@ -35,7 +35,6 @@ def test_v8_database_is_upgraded_in_place_and_keeps_its_data(tmp_path, monkeypat
     eng = dbm.make_engine(f"sqlite:///{path}")
     monkeypatch.setattr(dbm, "engine", eng)
     monkeypatch.setattr(dbm, "SessionLocal", sessionmaker(bind=eng, expire_on_commit=False))
-    monkeypatch.setenv("ACORA_DEMO_MODE", "true")
     dbm.init_db()
     dbm.init_db()                                                      # idempotent
     with dbm.session_scope() as s:
@@ -44,7 +43,7 @@ def test_v8_database_is_upgraded_in_place_and_keeps_its_data(tmp_path, monkeypat
         assert r.subject == "Ancienne facture" and r.sender == "old sender" and r.message_id is None   # data kept
         assert s.scalars(select(Client)).one().contact_email == ""
         u = s.scalars(select(User)).one()
-        assert u.username == "hana" and u.password_hash.startswith("scrypt$")                        # demo login prepared
+        assert u.username is None and u.password_hash == ""         # existing users never get a login automatically
     cols = {r[1] for r in sqlite3.connect(path).execute("PRAGMA table_info(users)")}
     assert {"username", "password_hash", "failed_logins", "locked_until"} <= cols
     assert migrate(eng) == []                                      # nothing left to apply

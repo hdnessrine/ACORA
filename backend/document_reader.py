@@ -1,7 +1,7 @@
 """Reads PDFs and images into per-page text, keeping page references.
 
 Rules: never invent text; if extraction is poor, say so and flag for human review.
-Order of preference per page: embedded PDF text -> Tesseract -> Claude vision -> flag.
+Order of preference per page: embedded PDF text -> Tesseract -> AI vision -> flag.
 """
 import re
 from dataclasses import dataclass, field
@@ -72,7 +72,7 @@ def confidence_to_quality(conf: float) -> float:
 
 def _pick_ocr(ocr_fn: OcrFn | None, vision_fn: OcrFn | None, second_fn: OcrFn | None = None):
     """Choose OCR backend: explicit injected fn, else Tesseract if usable, else vision if enabled.
-    Returns (fn, method, why, second_reader). The second reader (Claude vision) cross-checks ARABIC pages read
+    Returns (fn, method, why, second_reader). The second reader (AI vision) cross-checks ARABIC pages read
     by the real Tesseract: measured, Tesseract can drop a line or misread a digit there with high confidence."""
     if ocr_fn:
         return ocr_fn, "tesseract", "", second_fn
@@ -80,9 +80,9 @@ def _pick_ocr(ocr_fn: OcrFn | None, vision_fn: OcrFn | None, second_fn: OcrFn | 
     if usable:
         return ocr.ocr_with_tesseract_scored, "tesseract", "", (second_fn or (ocr.ocr_with_vision if settings.vision_fallback else None))
     if vision_fn:
-        return vision_fn, "claude_vision", why, None
+        return vision_fn, "ai_vision", why, None
     if settings.vision_fallback:
-        return ocr.ocr_with_vision, "claude_vision", why, None
+        return ocr.ocr_with_vision, "ai_vision", why, None
     return None, "", f"{why} Vision fallback is disabled.", None
 
 
@@ -147,7 +147,7 @@ def read_document(content: bytes, mime_type: str, ocr_fn: OcrFn | None = None,
         note = ("Pages with unreliable or missing text: " + ", ".join(map(str, weak)) +
                 ". No text was invented; a human must read these pages.")
         return ReadResult("needs_review", method, pages, note)
-    note = "Text transcribed by AI vision: verify against the original." if "claude_vision" in methods else ""
+    note = "Text transcribed by AI vision: verify against the original." if "ai_vision" in methods else ""
     return ReadResult("ok", method, pages, note)
 
 

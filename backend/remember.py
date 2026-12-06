@@ -33,7 +33,7 @@ def issue(s: Session, user: User, now: datetime | None = None) -> str:
 
 def validate(s: Session, token: str | None, now: datetime | None = None) -> User | None:
     now = now or datetime.utcnow()
-    if not token or len(token) < 20:
+    if not isinstance(token, str) or len(token) < 20:
         return None
     row = s.scalars(select(RememberToken).where(RememberToken.token_hash == _h(token))).first()
     if row is None or row.expires_at < now:
@@ -47,7 +47,7 @@ def validate(s: Session, token: str | None, now: datetime | None = None) -> User
 
 
 def revoke(s: Session, token: str | None) -> None:
-    if token:
+    if isinstance(token, str) and token:
         s.execute(delete(RememberToken).where(RememberToken.token_hash == _h(token)))
 
 

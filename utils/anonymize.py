@@ -1,4 +1,4 @@
-"""Data minimisation before text leaves the machine (to Claude): identifiers the AI does NOT need are replaced by stable
+"""Data minimisation before text leaves the machine (to AI): identifiers the AI does NOT need are replaced by stable
 placeholders ([IBAN_1], [EMAIL_1], [PHONE_1], [CARD_1]). Amounts, dates, names, invoice numbers and tax ids are kept because the
 extraction needs them. The stored original is never changed; only the copy sent to the AI is masked.
 """

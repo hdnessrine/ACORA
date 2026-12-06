@@ -161,7 +161,7 @@ class DocumentRead(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     document_id: Mapped[int] = mapped_column(ForeignKey("documents.id"), index=True)
     status: Mapped[str] = mapped_column(String(20))  # ok | needs_review | failed
-    method: Mapped[str] = mapped_column(String(30), default="")  # pdf_text | tesseract | claude_vision | mixed
+    method: Mapped[str] = mapped_column(String(30), default="")  # pdf_text | tesseract | ai_vision | mixed
     page_count: Mapped[int] = mapped_column(Integer, default=0)
     quality: Mapped[float] = mapped_column(default=0.0)
     note: Mapped[str] = mapped_column(Text, default="")

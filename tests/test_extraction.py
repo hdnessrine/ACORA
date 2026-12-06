@@ -1,4 +1,4 @@
-"""Hour 5: financial extraction + grounding (fake LLM; real Claude is exercised separately)."""
+"""Hour 5: financial extraction + grounding (fake LLM; real AI is exercised separately)."""
 import json
 
 import pytest

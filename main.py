@@ -28,13 +28,13 @@ _watcher_on = auto_import.start()   # keeps waiting for new e-mails (one thread 
 
 PAGES = ["Dashboard", "Inbox", "Client files", "Request details", "Audit log", "Reports", "Assistant", "Settings"]
 SESSION_SECONDS = int(float(os.getenv("ACORA_SESSION_MINUTES", "60")) * 60)
-DEMO_MODE = os.getenv("ACORA_DEMO_MODE", "true").lower() == "true"
 st.session_state.setdefault("nav", "Dashboard")
 
 
 def _cookie() -> str | None:
     try:
-        return st.context.cookies.get(remember.COOKIE)
+        v = st.context.cookies.get(remember.COOKIE)
+        return v if isinstance(v, str) else None
     except Exception:  # noqa: BLE001  (bare mode)
         return None
 
@@ -70,18 +70,16 @@ def forgot_view() -> None:
             if st.form_submit_button(t("Send me a code"), type="primary", icon=":material/mail:", width="stretch"):
                 try:
                     with session_scope() as s:
-                        shown = password_reset.request_code(s, email, demo=DEMO_MODE)
+                        password_reset.request_code(s, email)
                 except password_reset.ResetError as e:
                     st.error(str(e))
                 except Exception as e:  # noqa: BLE001
                     st.error(f"The code could not be sent ({e.__class__.__name__}). Check the SMTP settings.")
                 else:
-                    st.session_state.update(reset_step=2, reset_email=email, reset_demo_code=shown)
+                    st.session_state.update(reset_step=2, reset_email=email)
                     st.rerun()
     else:
         st.info("If this address belongs to an account, a 6-digit code was sent to it. It is valid for 10 minutes.")
-        if st.session_state.get("reset_demo_code"):
-            st.warning(f"Demo mode, no mail server configured: your code is {st.session_state['reset_demo_code']}. In a real deployment it is only e-mailed.")
         with st.form("forgot2"):
             code = st.text_input("6-digit code", max_chars=6)
             new = st.text_input("New password (10+ characters)", type="password", autocomplete="new-password")
@@ -96,12 +94,12 @@ def forgot_view() -> None:
                     except (password_reset.ResetError, auth.AuthError) as e:
                         st.error(str(e))
                     else:
-                        for k in ("reset_step", "reset_email", "reset_demo_code", "login_view"):
+                        for k in ("reset_step", "reset_email", "login_view"):
                             st.session_state.pop(k, None)
                         st.session_state["login_notice"] = "Password changed. Sign in with your new password."
                         st.rerun()
     if st.button(t("Back to sign in"), icon=":material/arrow_back:", key="back_login"):
-        for k in ("reset_step", "reset_email", "reset_demo_code", "login_view"):
+        for k in ("reset_step", "reset_email", "login_view"):
             st.session_state.pop(k, None)
         st.rerun()
 
@@ -116,7 +114,7 @@ def login_page() -> None:
            'checks the arithmetic and drafts the reply. Nothing is approved or sent without you.</div><ul>'
            f'<li>{svg("search", 18)}<span>Every figure shows the page and quote it came from</span></li>'
            f'<li>{svg("audit", 18)}<span>Every action is logged, and decisions cannot be edited</span></li>'
-           f'<li>{svg("lock", 18)}<span>Fictitious data only, firm-isolated, no keys in the repository</span></li></ul></div>')
+           f'<li>{svg("lock", 18)}<span>Each firm sees only its own files, and your passwords and keys stay on your computer</span></li></ul></div>')
     with right:
         md('<div style="height:calc(2vh + 1.6rem)"></div>')
         md(brand_lockup("Sign in to your firm's workspace"))
@@ -147,9 +145,6 @@ def login_page() -> None:
         if st.button(t("Forgot password?"), type="tertiary", key="to_forgot"):
             st.session_state["login_view"] = "forgot"
             st.rerun()
-        if DEMO_MODE:
-            md('<div class="demo"><b>Demo mode.</b> Users <code>amira</code> (firm Atlas) and <code>sami</code> (firm Horizon). '
-               f'Demo password of <code>sami</code>: <code>{esc(auth.DEMO_PASSWORD)}</code></div>')
 
 
 uid = st.session_state.get("auth_user_id")
@@ -190,7 +185,6 @@ with st.sidebar:
     if st.button(t("Log out"), icon=":material/logout:", width="stretch"):
         logout()
         st.rerun()
-    md('<div class="small" style="margin-top:1.2rem">Fictitious data only</div>')
 
 notify.flush()
 

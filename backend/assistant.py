@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from backend import processing_service as ps
 from backend import request_service as svc
-from backend.ai_engine import ask_claude
+from backend.ai_engine import ask_ai
 from backend.security import pipeline_limiter, require_accountant
 from database.models import User
 from utils.anonymize import mask_text
@@ -46,6 +46,6 @@ def answer(s: Session, user: User, question: str, history: list[tuple[str, str]]
     ctx = mask_text(build_context(s, user)).text
     past = "".join(f"<q>{mask_text(q).text}</q><a>{a[:600]}</a>\n" for q, a in (history or [])[-3:])
     prompt = f"<files>\n{ctx}\n</files>\n\n<history>\n{past}</history>\n\n<question>{mask_text(question).text}</question>"
-    reply = (llm or (lambda p, sp: ask_claude(p, sp, task="draft")))(prompt, SYSTEM).strip()
+    reply = (llm or (lambda p, sp: ask_ai(p, sp, task="draft")))(prompt, SYSTEM).strip()
     svc._audit(s, user, "assistant_question", f"{len(question)} chars, {ctx.count(chr(10)) + 1} file(s) in context")
     return reply

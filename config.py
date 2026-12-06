@@ -12,16 +12,16 @@ load_dotenv(BASE_DIR / ".env")
 @dataclass(frozen=True)
 class Settings:
     app_name: str = "ACORA"
-    # Claude runs through the Claude Agent SDK using the local Claude Code login: no API key.
-    model: str = os.getenv("ACORA_CLAUDE_MODEL", "")
+    # AI runs through the agent SDK using the local AI sign-in: no API key.
+    model: str = os.getenv("ACORA_AI_MODEL", "")
     timeout: float = float(os.getenv("ACORA_AI_TIMEOUT_SECONDS", "90"))
-    # Claude vision is used for scans when Tesseract is missing. It sends the page image to Claude.
+    # AI vision is used for scans when Tesseract is missing. It sends the page image to AI.
     vision_fallback: bool = os.getenv("ACORA_VISION_FALLBACK", "true").lower() == "true"
     tesseract_cmd: str = os.getenv("TESSERACT_CMD", "")
     # Verification tolerances (rounding) and accepted VAT rates (Tunisian standard: 0/7/13/19).
     amount_tolerance: str = os.getenv("ACORA_AMOUNT_TOLERANCE", "0.01")
     vat_rates: str = os.getenv("ACORA_VAT_RATES", "")
-    # Per-task model overrides (empty = use ACORA_CLAUDE_MODEL / account default). A cheaper model can serve
+    # Per-task model overrides (empty = use ACORA_AI_MODEL / account default). A cheaper model can serve
     # the simple tasks (classification, reply drafting); extraction and vision keep the strongest model.
     model_classify: str = os.getenv("ACORA_MODEL_CLASSIFY", "")
     model_extract: str = os.getenv("ACORA_MODEL_EXTRACT", "")

@@ -1,4 +1,4 @@
-"""Claude engine via the Claude Agent SDK (uses the local Claude Code login, no API key).
+"""AI engine via the agent SDK (uses the local AI sign-in, no API key).
 
 The agent is run with NO tools (`tools=[]` removes them from the model's context entirely;
 `allowed_tools=[]` alone would only mean "nothing auto-approved") and a fixed system prompt: it can only
@@ -41,7 +41,7 @@ async def _ask_async(prompt: str, system_prompt: str, model: str = "") -> str:
 
 
 # ---- Backend selection -------------------------------------------------------------------------
-# * Claude Code login (default, no key): used on a developer machine through the Agent SDK.
+# * local AI sign-in (default, no key): used on a developer machine through the Agent SDK.
 # * Anthropic API (ANTHROPIC_API_KEY set, or ACORA_AI_BACKEND=api): for a server. Direct Messages API:
 #   no CLI process, no tool definitions in the request at all, key read only from the environment.
 def use_api_backend() -> bool:
@@ -65,7 +65,7 @@ def _call_api(system_prompt: str, content, model: str) -> str:
     return "".join(b.text for b in resp.content if getattr(b, "type", "") == "text").strip()
 
 
-def ask_claude(prompt: str, system_prompt: str = SYSTEM_PROMPT, task: str = "default") -> str:
+def ask_ai(prompt: str, system_prompt: str = SYSTEM_PROMPT, task: str = "default") -> str:
     """Synchronous helper for the rest of the app. Raises on failure/timeout.
     `task` selects the model (see Settings.model_for): classify | extract | draft | vision."""
     model = settings.model_for(task)
@@ -75,14 +75,14 @@ def ask_claude(prompt: str, system_prompt: str = SYSTEM_PROMPT, task: str = "def
 
 
 def check_connection() -> ConnectionResult:
-    """Real call to Claude; never reports success unless Claude answered."""
+    """Real call to AI; never reports success unless AI answered."""
     try:
-        text = ask_claude("Reply with the single word: OK")
+        text = ask_ai("Reply with the single word: OK")
         if not text:
-            return ConnectionResult(False, "Claude returned an empty reply")
-        return ConnectionResult(True, f"Connected to Claude. Reply: {text!r}")
+            return ConnectionResult(False, "AI returned an empty reply")
+        return ConnectionResult(True, f"Connected to AI. Reply: {text!r}")
     except asyncio.TimeoutError:
-        return ConnectionResult(False, "Timeout contacting Claude")
+        return ConnectionResult(False, "Timeout contacting AI")
     except Exception as e:  # noqa: BLE001 - report, never hide
         return ConnectionResult(False, f"{e.__class__.__name__}: {str(e)[:200]}")
 
@@ -113,10 +113,10 @@ async def _vision_async(image: bytes, media_type: str, prompt: str, system_promp
     return "".join(parts).strip()
 
 
-def ask_claude_vision(image: bytes, media_type: str = "image/png",
+def ask_ai_vision(image: bytes, media_type: str = "image/png",
                       prompt: str = "Transcribe all text in this image.",
                       system_prompt: str = OCR_SYSTEM_PROMPT) -> str:
-    """Send ONE image to Claude (no tools). Raises on failure/timeout."""
+    """Send ONE image to AI (no tools). Raises on failure/timeout."""
     if use_api_backend():
         import base64
         block = {"type": "image", "source": {"type": "base64", "media_type": media_type,

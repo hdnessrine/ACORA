@@ -23,7 +23,8 @@ def s(tmp_path, monkeypatch):
     object.__setattr__(settings, "upload_dir", tmp_path)  # frozen dataclass override for the test
     Base.metadata.create_all(eng)
     with dbm.session_scope() as sess:
-        dbm._seed(sess)
+        from tests.sample_data import seed_firms
+        seed_firms(sess)
         c1 = sess.scalars(select(Client).where(Client.reference == "CLI-001")).first()
         # the product is accountant-only; a client-role user exists here only to test backend scoping
         sess.add(User(firm_id=c1.firm_id, client_id=c1.id, name="Client (test only)", role="client"))

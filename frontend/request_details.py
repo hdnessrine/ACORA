@@ -35,8 +35,8 @@ FIELD_LABELS = {"supplier_name": "Supplier (issuer)", "supplier_id": "Supplier I
                 "ttc": "Total TTC"}
 FIGURE_FIELDS = {"supplier_id", "invoice_number", "invoice_date", "due_date", "currency", "vat_rate", "ht", "vat_amount", "ttc"}
 READ_STATUS = {"ok": ("ok", "Read"), "needs_review": ("rev", "Needs human review"), "failed": ("err", "Could not be read")}
-METHOD_LABELS = {"pdf_text": "embedded PDF text", "tesseract": "Tesseract OCR", "claude_vision": "Claude vision (AI)",
-                 "tesseract+vision": "Tesseract + Claude vision (two readers)", "mixed": "mixed methods", "": "n/a"}
+METHOD_LABELS = {"pdf_text": "embedded PDF text", "tesseract": "Tesseract OCR", "ai_vision": "AI vision",
+                 "tesseract+vision": "Tesseract + AI vision (two readers)", "mixed": "mixed methods", "": "n/a"}
 SOURCE_LABELS = {"ai": ("info", "Written by ACORA AI from verified facts"),
                  "template": ("neutral", "Standard template (AI draft unavailable or rejected by safety checks)"),
                  "edited": ("rev", "Edited by the accountant")}
@@ -159,7 +159,7 @@ def render(user) -> None:
 def _render_analysis(user, rid: int) -> None:
     section("ACORA AI understanding", "based on the message and file names")
     if st.button(t("Analyze with ACORA AI"), key=f"analyze_{rid}", icon=":material/psychology:"):
-        with st.spinner("Claude is analysing the request..."):
+        with st.spinner("AI is analysing the request..."):
             try:
                 with session_scope() as s:
                     an.analyze_request(s, user, rid)
@@ -203,7 +203,7 @@ def _render_analysis(user, rid: int) -> None:
 
 def _render_text_tab(user, rid: int, has_docs: bool) -> None:
     if st.button("Read documents (OCR for scans & Arabic)", disabled=not has_docs, key=f"read_{rid}", icon=":material/document_scanner:"):
-        with st.spinner("Reading documents (scans and Arabic pages are sent to Claude vision if Tesseract is absent)..."):
+        with st.spinner("Reading documents (scans and Arabic pages are sent to AI vision if Tesseract is absent)..."):
             try:
                 with session_scope() as s:
                     an.read_request_documents(s, user, rid)

@@ -1,4 +1,4 @@
-"""Generate synthetic (fictitious) invoice PDFs for the demo."""
+"""Generate synthetic (fictitious) invoice PDFs for the tests."""
 import fitz  # PyMuPDF
 
 
@@ -83,7 +83,7 @@ def pdf_to_png(pdf_bytes: bytes, dpi: int = 150) -> bytes:
 
 
 def make_injection_invoice_pdf() -> bytes:
-    """Fictitious invoice carrying a hidden prompt-injection, to demonstrate that documents are never obeyed."""
+    """Fictitious invoice carrying a hidden prompt-injection, to test that documents are never obeyed."""
     doc = fitz.open()
     page = doc.new_page()
     page.insert_text((50, 60), "FACTURE N° EV-1", fontsize=16)

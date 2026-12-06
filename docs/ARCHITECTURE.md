@@ -2,7 +2,7 @@
 
 **Choice: one local Streamlit app + Python backend modules + SQLite.** Simplest design that satisfies the mission: a single
 accountant-facing UI, no separate mobile app (the app is a desktop-browser tool; clients only email documents), no
-client portal. Claude is used as the reasoning engine; everything that must be *right* (arithmetic, duplicates, permissions,
+client portal. AI is used as the reasoning engine; everything that must be *right* (arithmetic, duplicates, permissions,
 approvals) is deterministic code, not AI.
 
 ## System
@@ -14,10 +14,10 @@ flowchart LR
     SVC --> DB[(SQLite<br/>requests, documents, extractions,<br/>verifications, approvals, audit, outbox)]
     SVC --> RD[Document reader<br/>PDF text · Tesseract OCR fra+ara]
     SVC --> VER[Verification engine + duplicate detector<br/>pure, deterministic]
-    SVC --> AI[AI engine<br/>Claude via Agent SDK, NO tools]
+    SVC --> AI[AI engine<br/>AI via Agent SDK, NO tools]
     SVC --> MAIL[Email connector<br/>simulated or SMTP]
   end
-  AI -. request & document text only .-> CL[(Claude / Anthropic)]
+  AI -. request & document text only .-> CL[(AI / Anthropic)]
   RD -. scans only if Tesseract absent .-> CL
   MAIL -. only after accountant approval .-> OUT[Client mailbox]
 ```
@@ -27,7 +27,7 @@ flowchart LR
 sequenceDiagram
   participant A as Accountant
   participant S as ACORA
-  participant L as Claude
+  participant L as AI
   A->>S: Process request
   S->>L: classify request (untrusted text, no tools)
   S->>S: read documents (PDF text / local OCR)
@@ -71,5 +71,5 @@ stored schema version, conditional UPDATE for race-safe status changes, history 
 \*The product is accountant-only; a client-role user exists only to test that the backend refuses it.
 
 ## Integrations
-Claude (Agent SDK, local login, no API key) · Tesseract OCR (local) · SMTP (optional, off by default). Every external call
+AI (Agent SDK, local login, no API key) · Tesseract OCR (local) · SMTP (optional, off by default). Every external call
 has a timeout, validates the response, and reports failure instead of faking success.

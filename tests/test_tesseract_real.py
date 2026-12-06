@@ -10,7 +10,7 @@ pytestmark = pytest.mark.skipif(not ocr.tesseract_status()[0], reason="Tesseract
 
 @pytest.fixture(autouse=True)
 def tesseract_only():
-    """These tests exercise Tesseract itself: the Claude-vision cross-check for Arabic pages is switched off
+    """These tests exercise Tesseract itself: the AI-vision cross-check for Arabic pages is switched off
     (it is covered with fakes in test_documents.py and live by tools/benchmark.py)."""
     from config import settings
     old = settings.vision_fallback

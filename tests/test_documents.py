@@ -45,7 +45,7 @@ def test_image_uses_ocr():
 def test_vision_fallback_flagged_for_verification(monkeypatch):
     monkeypatch.setattr(ocr, "tesseract_status", lambda: (False, "not installed"))
     r = dr.read_document(pdf_to_png(PDF), "image/png", vision_fn=fake_ocr())
-    assert r.status == "ok" and r.method == "claude_vision" and "verify" in r.note.lower()
+    assert r.status == "ok" and r.method == "ai_vision" and "verify" in r.note.lower()
 
 
 def test_arabic_text_layer_is_distrusted_and_reread():

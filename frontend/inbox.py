@@ -5,7 +5,6 @@ from frontend.i18n import t
 from backend import exports, mail_intake
 from backend import processing_service as ps
 from backend import request_service as svc
-from backend.demo_data import load_demo_inbox
 from database.database import session_scope
 from database.models import STATUS_LABELS
 from frontend import nav, notify
@@ -19,17 +18,11 @@ def render(user) -> None:
     tab_inbox, tab_mail, tab_new = st.tabs([t("Incoming requests"), t("Import emails"), t("New request / upload")])
 
     with tab_inbox:
-        c1, c2, c3 = st.columns([3, 2, 2])
+        c1, c2 = st.columns([3, 2])
         search = c1.text_input("Search", placeholder="Search reference, subject or client", label_visibility="collapsed",
                                icon=":material/search:")
         label_to_key = {v: k for k, v in STATUS_LABELS.items()}
         chosen = c2.selectbox("Status", ["All statuses"] + list(STATUS_LABELS.values()), label_visibility="collapsed")
-        if user.role == "accountant" and c3.button(t("Load demo inbox"), help="Adds 5 fictitious client emails (never twice)",
-                                                   icon=":material/mark_email_unread:", width="stretch"):
-            with session_scope() as s:
-                n = load_demo_inbox(s, user)
-            notify.notify(f"{n} simulated email(s) received." if n else "The demo emails are already in the inbox.", "success" if n else "info")
-            st.rerun()
         a1, a2 = st.columns([3, 2])
         if a1.button("Process new requests (full ACORA run)", type="primary", icon=":material/play_arrow:",
                      help="For every new request: understand, read documents, extract data, verify"):
@@ -52,7 +45,7 @@ def render(user) -> None:
                 empty_state("Nothing matches", "No request fits this search or status. Clear the filters to see everything.")
             else:
                 empty_state("The inbox is empty", "No client email has arrived yet.",
-                            ["Click “Load demo inbox” to receive five fictitious emails,",
+                            ["Connect your mailbox in Settings: new e-mails arrive here by themselves,",
                              "or open “Import emails” to import .eml files,", "or create a request under “New request / upload”."])
         for i, (rid, ref, client, subject, desc, status, at, ndocs, channel, prio, why) in enumerate(data):
             with st.container(border=True):
@@ -139,20 +132,23 @@ def render(user) -> None:
     with tab_new:
         with session_scope() as s:
             clients = {f"{c.name} ({c.reference})": c.id for c in svc.list_clients(s, user)}
-        with st.form("new_request", clear_on_submit=True):
-            client_id = clients[st.selectbox("Client", list(clients))]
-            subject = st.text_input("Subject")
-            desc = st.text_area("Client message (French or Arabic)", height=120)
-            files = st.file_uploader("Documents (PDF, JPG, PNG — max 10 MB)", type=["pdf", "jpg", "jpeg", "png"],
-                                     accept_multiple_files=True)
-            submitted = st.form_submit_button(t("Submit request"), type="primary", icon=":material/send:")
-        if submitted:
-            try:
-                with session_scope() as s:
-                    req = svc.create_request(s, user, client_id, subject, desc, channel="upload",
-                                             files=[(f.name, f.getvalue()) for f in files])
-                    ref = req.request_ref
-                notify.notify(f"Request {ref} created and stored.", "success")
-                st.rerun()
-            except (InvalidUpload, ValueError, PermissionError) as e:
-                st.error(str(e))
+        if not clients:
+            st.info("Create your first client under “Client files”, then you can add requests here.")
+        else:
+            with st.form("new_request", clear_on_submit=True):
+                client_id = clients[st.selectbox("Client", list(clients))]
+                subject = st.text_input("Subject")
+                desc = st.text_area("Client message (French or Arabic)", height=120)
+                files = st.file_uploader("Documents (PDF, JPG, PNG — max 10 MB)", type=["pdf", "jpg", "jpeg", "png"],
+                                         accept_multiple_files=True)
+                submitted = st.form_submit_button(t("Submit request"), type="primary", icon=":material/send:")
+            if submitted:
+                try:
+                    with session_scope() as s:
+                        req = svc.create_request(s, user, client_id, subject, desc, channel="upload",
+                                                 files=[(f.name, f.getvalue()) for f in files])
+                        ref = req.request_ref
+                    notify.notify(f"Request {ref} created and stored.", "success")
+                    st.rerun()
+                except (InvalidUpload, ValueError, PermissionError) as e:
+                    st.error(str(e))

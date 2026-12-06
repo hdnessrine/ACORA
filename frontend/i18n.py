@@ -40,11 +40,11 @@ TR: dict[str, tuple[str, str]] = {  # English: (French, Arabic)
     "Document preview": ("Aperçu du document", "معاينة المستند"), "Client reply": ("Réponse au client", "الرد على العميل"), "Accountant approval": ("Validation du comptable", "موافقة المحاسب"),
     "Add documents": ("Ajouter des documents", "إضافة مستندات"), "Audit trail": ("Piste d'audit", "مسار التدقيق"),
     # buttons
-    "Load demo inbox": ("Charger la boîte démo", "تحميل البريد التجريبي"), "Process new requests (full ACORA run)": ("Traiter les nouvelles demandes (ACORA complet)", "معالجة الطلبات الجديدة (تشغيل ACORA كامل)"),
+    "Process new requests (full ACORA run)": ("Traiter les nouvelles demandes (ACORA complet)", "معالجة الطلبات الجديدة (تشغيل ACORA كامل)"),
     "Open": ("Ouvrir", "فتح"), "Run full ACORA processing": ("Lancer le traitement ACORA complet", "تشغيل معالجة ACORA الكاملة"), "Analyze with ACORA AI": ("Analyser avec l'IA ACORA", "تحليل بالذكاء الاصطناعي"),
     "Approve": ("Approuver", "موافقة"), "Send back for correction": ("Renvoyer pour correction", "إعادة للتصحيح"), "Reject": ("Rejeter", "رفض"), "Add comment": ("Ajouter un commentaire", "إضافة ملاحظة"),
     "Save changes": ("Enregistrer", "حفظ التغييرات"), "Approve & send": ("Approuver et envoyer", "موافقة وإرسال"), "Log out": ("Déconnexion", "تسجيل الخروج"),
-    "Change password": ("Changer le mot de passe", "تغيير كلمة المرور"), "Test Claude connection": ("Tester la connexion à Claude", "اختبار الاتصال بـ Claude"), "Sign in": ("Se connecter", "تسجيل الدخول"),
+    "Change password": ("Changer le mot de passe", "تغيير كلمة المرور"), "Test AI connection": ("Tester la connexion à AI", "اختبار الاتصال بـ AI"), "Sign in": ("Se connecter", "تسجيل الدخول"),
     "Regenerate": ("Régénérer", "إعادة الإنشاء"), "Reopen for review": ("Rouvrir pour revue", "إعادة الفتح للمراجعة"), "Save correction": ("Enregistrer la correction", "حفظ التصحيح"),
     "Submit request": ("Envoyer la demande", "إرسال الطلب"), "Prepare CSV export": ("Préparer l'export CSV", "تجهيز تصدير CSV"), "Create client": ("Créer le client", "إنشاء العميل"),
     "Download verification report (PDF)": ("Télécharger le rapport de vérification (PDF)", "تنزيل تقرير التحقق (PDF)"), "Legend": ("Légende", "دليل الألوان"),

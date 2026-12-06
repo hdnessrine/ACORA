@@ -29,22 +29,22 @@ ul{margin:0;padding-left:26px}
 <div class="s"><h2>The agent: a process, not a chatbot</h2>
 <div class="row"><div class="step"><b>1 Understand</b>type, language, needed documents</div><div class="step"><b>2 Read</b>PDF text · local OCR FR/AR</div><div class="step"><b>3 Extract</b>every field + source page &amp; quote</div><div class="step"><b>4 Verify</b>arithmetic, VAT, dates, duplicates</div><div class="step"><b>5 Draft</b>reply for missing / wrong documents</div><div class="step human"><b>6 ACCOUNTANT</b>approves · rejects · sends back</div></div>
 <p style="margin-top:34px">Loop: a document is missing → ACORA drafts the request → the file reopens when it arrives.</p>
-<p class="muted">Claude reasons; <b>deterministic code</b> does the arithmetic, duplicates, permissions and approvals.</p></div>
+<p class="muted">AI reasons; <b>deterministic code</b> does the arithmetic, duplicates, permissions and approvals.</p></div>
 
-<div class="s"><h2>Live demo: a wrong invoice, explained</h2>
+<div class="s"><h2>A wrong invoice, explained</h2>
 <div class="row"><img src="img/verification_error.png" style="height:520px"><div><p style="font-size:22px"><b>🔴 HT + VAT ≠ TTC</b><br>420.000 + 79.800 = 499.800 but TTC is 520.000.</p><p style="font-size:22px">Each value is shown with its <b>page and verbatim quote</b>. If a value cannot be found in the text, it is flagged.</p><p style="font-size:22px">ACORA never says “fraud”: it reports checks.</p></div></div></div>
 
 <div class="s"><h2>Human validation: enforced in the backend</h2>
 <div class="row"><img src="img/approval.png" style="height:520px"><div><ul style="font-size:21px"><li>Approve / send back / reject, each an <b>immutable, audited</b> record</li><li>Approving a non-clean file needs an <b>override + written reason</b></li><li>The reply is released only if the accountant approves the <b>exact text</b> shown</li><li>The pipeline ends at <i>Pending review</i>. It <b>never</b> approves, sends or exports as approved</li></ul></div></div></div>
 
 <div class="s dark"><h2>Confidentiality</h2>
-<div class="row"><div class="card"><b>Which outside service sees data?</b><span>Only Claude (Anthropic): request text and extracted document text, to classify, extract and draft. Scanned pages are OCR’d <b>locally</b>; Arabic pages are also sent to Claude vision as a second reader.</span></div>
-<div class="card"><b>Claude has no tools</b><span>Untrusted documents cannot make it read files or run commands. A hidden “approve this invoice” inside a PDF was tested live: ignored, flagged.</span></div>
+<div class="row"><div class="card"><b>Which outside service sees data?</b><span>Only AI (Anthropic): request text and extracted document text, to classify, extract and draft. Scanned pages are OCR’d <b>locally</b>; Arabic pages are also sent to AI vision as a second reader.</span></div>
+<div class="card"><b>AI has no tools</b><span>Untrusted documents cannot make it read files or run commands. A hidden “approve this invoice” inside a PDF was tested live: ignored, flagged.</span></div>
 <div class="card"><b>Isolation &amp; trace</b><span>Firm-scoped data, accountant-only actions, audit log without document content, safe uploads, no keys in the repo.</span></div></div></div>
 
 <div class="s"><h2>What we verified (and what we did not)</h2>
 <div class="row" style="margin-bottom:26px"><div class="card"><div class="num">251</div><span>automated tests</span></div><div class="card"><div class="num">100%</div><span>fields correct on a 36-document labelled <b>synthetic</b> benchmark</span></div><div class="card"><div class="num">0</div><span>silent errors: never “verified” with a wrong value</span></div><div class="card"><div class="num">4/4</div><span>wrong totals caught · 2/2 blurred scans sent to a human</span></div></div>
-<p style="font-size:20px"><b>Tested on:</b> generated FR / EN / AR invoices, scans, low-resolution and blurred images, wrong totals, duplicates, a prompt-injection. Claude down → rule-based fallback, everything flagged for review (seen live).<br><b>Honest limits:</b> no real accounting data · no user study yet (protocol ready) · Arabic OCR is weaker: 4 of 6 Arabic invoices go to a human on purpose · email sending/receiving tested on local/fake servers only · time saved is an estimate (8 min/document assumed) until a pilot measures it.</p></div>
+<p style="font-size:20px"><b>Tested on:</b> generated FR / EN / AR invoices, scans, low-resolution and blurred images, wrong totals, duplicates, a prompt-injection. AI down → rule-based fallback, everything flagged for review (seen live).<br><b>Honest limits:</b> no real accounting data · no user study yet (protocol ready) · Arabic OCR is weaker: 4 of 6 Arabic invoices go to a human on purpose · email sending/receiving tested on local/fake servers only · time saved is an estimate (8 min/document assumed) until a pilot measures it.</p></div>
 
 <div class="s"><h2>To pilot in a real firm</h2>
 <ul><li>Real mailbox and SMTP provider test, MFA; an Anthropic API/enterprise agreement + data-protection review (API mode is built, not yet tested with a key)</li><li>Run on the firm’s anonymised invoices (benchmark harness is ready)</li><li>Time study with real accountants to replace the assumed minutes per document</li><li>Next: bank statements, payroll, learning from accountant corrections</li></ul>

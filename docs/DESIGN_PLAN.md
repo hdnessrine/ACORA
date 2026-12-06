@@ -48,7 +48,6 @@ Themes switch with Streamlit's own **Settings → Theme** (also follows the OS);
 | L4 | "Sign in" submit | primary button, loading state | ✔ |
 | L5 | Login error (wrong password / locked) | inline alert with icon, no field shake that reveals which part failed | ✔ |
 | L6 | Session-expired notice | calm info banner above the card | ✔* |
-| L7 | Demo-mode hint (users + password) | quiet "demo" card, clearly labelled, only in demo mode | ✔ |
 
 ### 4.2 Sidebar / global shell
 | ID | Element | Treatment | Done |
@@ -57,7 +56,7 @@ Themes switch with Streamlit's own **Settings → Theme** (also follows the OS);
 | S2 | Signed-in user (name, role, firm) | user card with initials avatar | ✔ |
 | S3 | Navigation radio (Dashboard / Inbox / Request details / Audit log) | nav list with icons, margin tick on the active item, hover wash | ✔ |
 | S4 | "Change password" expander + form (Current, New, Change) | tidy account section; success/error via notifications | ✔* |
-| S5 | "Test Claude connection" button + spinner + result | secondary button with status dot result | ✔* |
+| S5 | "Test AI connection" button + spinner + result | secondary button with status dot result | ✔* |
 | S6 | "Log out" button | quiet ghost button | ✔ |
 | S7 | "Fictitious data only" caption | small chip footer | ✔ |
 | S8 | **+** Appearance hint (Settings → Theme) | one-line tip, theme-aware logo | ✔* |
@@ -83,7 +82,6 @@ Themes switch with Streamlit's own **Settings → Theme** (also follows the OS);
 | I2 | Tabs: Incoming requests / Import emails / New request / upload | underline tabs with margin tick | ✔ |
 | I3 | Search text input | search field with icon | ✔ |
 | I4 | Status filter selectbox | restyled | ✔ |
-| I5 | "Load demo inbox" button (accountant) | secondary | ✔ |
 | I6 | "Process new requests" button + spinner + result message | primary action bar, agent-working state, result as notification | ✔ |
 | I7 | Sort radio (Priority / Newest) | segmented control | ✔ |
 | I8 | Request cards (subject, ref, client, time, channel, 📎 count, description, status chip, priority chip, "Open") | card with priority bar on the left, mono ref, truncated text (RTL-aware), staggered entrance | ✔ |
@@ -172,7 +170,7 @@ import tab) · request header, key-value block, pipeline stepper, understanding 
 double rule under TTC · client-reply composer · released-reply card with stamp · approval form, decision stamp, decision history, comments ·
 document preview as paper sheets · audit-trail timeline · audit-log table · toast notification · dark theme on dashboard, login and approval.
 
-**Implemented and tested, not individually screenshotted (✔\*):** session-expired notice, change-password form and Claude-connection result, legend
+**Implemented and tested, not individually screenshotted (✔\*):** session-expired notice, change-password form and AI-connection result, legend
 popover content, favicon in the browser tab, import result summary / IMAP-configured state, new-request form, unassigned-sender callout, not-found card,
 extracted-text tab, add-documents tab, audit-log search, permission-error card, agent-working indicator, tablet width with the new design, dark theme on
 the remaining tabs, formal contrast measurement (colours were chosen for >= 4.5:1 but not checked with a tool).

@@ -1,4 +1,4 @@
-"""Run: python check_claude.py  -> verifies the Claude connection."""
+"""Run: python check_ai.py  -> verifies the AI connection."""
 from backend.ai_engine import check_connection
 
 r = check_connection()

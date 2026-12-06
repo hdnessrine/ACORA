@@ -1,4 +1,4 @@
-"""OCR backends. Tesseract (local) when installed with French+Arabic data, else Claude vision.
+"""OCR backends. Tesseract (local) when installed with French+Arabic data, else AI vision.
 
 Both return text only; neither is trusted blindly: callers assess quality and flag for review.
 """
@@ -103,5 +103,5 @@ def ocr_with_tesseract_scored(image_png: bytes) -> tuple[str, float]:
 
 
 def ocr_with_vision(image_png: bytes) -> str:
-    from backend.ai_engine import ask_claude_vision
-    return ask_claude_vision(image_png, "image/png")
+    from backend.ai_engine import ask_ai_vision
+    return ask_ai_vision(image_png, "image/png")

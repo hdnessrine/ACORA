@@ -5,9 +5,9 @@ import pytest
 from sqlalchemy import select
 
 from backend import auth, auto_import, password_reset as pr
-from backend.demo_data import demo_emails
+from tests.sample_data import sample_emails
 from backend.email_connector import SimulatedConnector
-from database.models import AuditEvent, Request, User
+from database.models import AuditEvent, PasswordReset, Request, User
 from tests.test_requests import s  # noqa: F401
 
 
@@ -64,15 +64,16 @@ def test_weak_password_does_not_burn_the_code_and_rate_limit(s):
         pr.request_code(s, "amira@gmail.example", connector=spy)                              # 4th code in 15 minutes
 
 
-def test_demo_mode_shows_code_only_without_mail_server(s):
+def test_without_a_mail_server_no_code_is_created_or_shown(s):
     accountant(s)
-    assert pr.request_code(s, "amira@gmail.example", demo=True, connector=SimulatedConnector())
-    assert pr.request_code(s, "amira@gmail.example", demo=False, connector=SimulatedConnector()) is None
+    with pytest.raises(pr.ResetError, match="not set up"):
+        pr.request_code(s, "amira@gmail.example", connector=SimulatedConnector())
+    assert not s.scalars(select(PasswordReset)).all()
 
 
 def test_watcher_imports_and_processes_without_any_click(s, monkeypatch):
     u = accountant(s)
-    raw = demo_emails("contact@sahara-import.example", "Client", "z")[0]
+    raw = sample_emails("contact@sahara-import.example", "Client", "z")[0]
 
     class FakeBox:
         def fetch_unseen(self): return [(b"1", raw)]
@@ -93,12 +94,13 @@ def test_watcher_survives_errors(s, monkeypatch):
 
 def test_sign_in_with_email_or_username(s):
     u = accountant(s)
-    from backend.auth import DEMO_PASSWORD, hash_password
-    u.password_hash = hash_password(DEMO_PASSWORD); s.commit()
-    assert auth.authenticate(s, "amira@gmail.example", DEMO_PASSWORD).id == u.id
-    assert auth.authenticate(s, u.username, DEMO_PASSWORD).id == u.id
+    from backend.auth import hash_password
+    PW = "correct-horse-battery-1"
+    u.password_hash = hash_password(PW); s.commit()
+    assert auth.authenticate(s, "amira@gmail.example", PW).id == u.id
+    assert auth.authenticate(s, u.username, PW).id == u.id
     with pytest.raises(auth.AuthError):
-        auth.authenticate(s, "nobody@gmail.example", DEMO_PASSWORD)
+        auth.authenticate(s, "nobody@gmail.example", PW)
 
 
 def test_remember_token_lifecycle(s):

@@ -97,11 +97,11 @@ def render(user) -> None:
                         st.error(str(e))
     with tab_e:
         section("AI engine")
-        md(ledger_table(["Setting", "Value"], [["Mode", "Anthropic API (key in .env)" if use_api_backend() else "Claude via the Agent SDK (no API key, no tools)"],
+        md(ledger_table(["Setting", "Value"], [["Mode", "Anthropic API (key in .env)" if use_api_backend() else "AI via the Agent SDK (no API key, no tools)"],
                                                 ["Model override", os.getenv("ACORA_MODEL", "") or "default"],
                                                 ["Text sent to the AI", "masked: IBAN, RIB, card, e-mail, phone replaced by placeholders"]]))
-        if st.button(t("Test Claude connection"), icon=":material/bolt:"):
-            with st.spinner("Contacting Claude..."):
+        if st.button(t("Test AI connection"), icon=":material/bolt:"):
+            with st.spinner("Contacting AI..."):
                 r = check_connection()
             (st.success if r.ok else st.error)(r.message)
     with tab_s:
