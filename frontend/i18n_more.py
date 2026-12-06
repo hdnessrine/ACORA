@@ -192,3 +192,5 @@ MORE.update({
     "Type the new password again": ("Saisissez à nouveau le nouveau mot de passe", "أعد كتابة كلمة المرور الجديدة"), "The two passwords are not the same.": ("Les deux mots de passe sont différents.", "كلمتا المرور غير متطابقتين."),
     "Username or e-mail": ("Nom d'utilisateur ou e-mail", "اسم المستخدم أو البريد الإلكتروني"),
 })
+
+MORE.update({"Keep me signed in on this computer": ("Rester connecté sur cet ordinateur", "ابقني مسجلاً على هذا الجهاز")})

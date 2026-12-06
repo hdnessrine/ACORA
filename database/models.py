@@ -77,6 +77,16 @@ class PasswordReset(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
 
+class RememberToken(Base):
+    """'Keep me signed in': the browser holds a random token, only its hash lives here."""
+    __tablename__ = "remember_tokens"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), index=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
 class Request(Base):
     __tablename__ = "requests"
     id: Mapped[int] = mapped_column(primary_key=True)

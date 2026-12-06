@@ -8,7 +8,9 @@ import streamlit as st
 from frontend.i18n import LANGS, install as install_i18n, t
 from frontend.theme import os_mode, theme_mode
 
-from backend import auth, auto_import, password_reset
+import streamlit.components.v1 as components
+
+from backend import auth, auto_import, password_reset, remember
 from backend.ai_engine import check_connection
 from database.database import init_db, session_scope
 from database.models import User
@@ -30,6 +32,19 @@ DEMO_MODE = os.getenv("ACORA_DEMO_MODE", "true").lower() == "true"
 st.session_state.setdefault("nav", "Dashboard")
 
 
+def _cookie() -> str | None:
+    try:
+        return st.context.cookies.get(remember.COOKIE)
+    except Exception:  # noqa: BLE001  (bare mode)
+        return None
+
+
+def _write_cookie(value: str | None) -> None:
+    """Sets (or clears) the browser cookie. Runs once, in the page that follows the sign-in / sign-out."""
+    age = remember.days() * 86400 if value else 0
+    components.html(f"<script>try{{window.parent.document.cookie='{remember.COOKIE}={value or ''}; max-age={age}; path=/; SameSite=Strict';}}catch(e){{}}</script>", height=0)
+
+
 def logout(reason: str = "") -> None:
     uid = st.session_state.pop("auth_user_id", None)
     if uid:
@@ -37,7 +52,9 @@ def logout(reason: str = "") -> None:
             u = s.get(User, uid)
             if u is not None:
                 auth.log_logout(s, u)
-    for key in ("auth_seen", "selected_request", "csv_export", "_uid", "_toasts"):
+            remember.revoke(s, _cookie())
+    st.session_state["_cookie_value"] = ""         # clear the cookie in the next page
+    for key in ("auth_seen", "remembered", "selected_request", "csv_export", "_uid", "_toasts"):
         st.session_state.pop(key, None)
     if reason:
         st.session_state["login_notice"] = reason
@@ -111,6 +128,7 @@ def login_page() -> None:
         with st.form("login"):
             username = st.text_input("Username or e-mail", autocomplete="username")
             password = st.text_input("Password", type="password", autocomplete="current-password")
+            keep = st.checkbox("Keep me signed in on this computer")
             if st.form_submit_button(t("Sign in"), type="primary", icon=":material/login:", width="stretch"):
                 try:
                     with session_scope() as s:
@@ -121,21 +139,35 @@ def login_page() -> None:
                 else:
                     st.session_state["auth_user_id"] = uid
                     st.session_state["auth_seen"] = time.time()
+                    if keep:
+                        with session_scope() as s:
+                            st.session_state["_cookie_value"] = remember.issue(s, s.get(User, uid))
+                        st.session_state["remembered"] = True
                     st.rerun()
         if st.button(t("Forgot password?"), type="tertiary", key="to_forgot"):
             st.session_state["login_view"] = "forgot"
             st.rerun()
         if DEMO_MODE:
-            md('<div class="demo"><b>Demo mode.</b> Users <code>amira</code> (firm Atlas) and <code>sami</code> (firm Horizon) · '
-               f'password <code>{esc(auth.DEMO_PASSWORD)}</code></div>')
+            md('<div class="demo"><b>Demo mode.</b> Users <code>amira</code> (firm Atlas) and <code>sami</code> (firm Horizon). '
+               f'Demo password of <code>sami</code>: <code>{esc(auth.DEMO_PASSWORD)}</code></div>')
 
 
 uid = st.session_state.get("auth_user_id")
+if uid is None and "_cookie_value" not in st.session_state:      # a returning visitor who chose "keep me signed in"
+    with session_scope() as s:
+        back = remember.validate(s, _cookie())
+        if back is not None:
+            st.session_state.update(auth_user_id=back.id, auth_seen=time.time(), remembered=True)
+            uid = back.id
 if uid is None:
     login_page()
+    if "_cookie_value" in st.session_state:                        # just signed out: forget the cookie in the browser
+        _write_cookie(st.session_state.pop("_cookie_value") or None)
     st.stop()
+if st.session_state.get("_cookie_value"):                          # just signed in with "keep me signed in": store the cookie once
+    _write_cookie(st.session_state.pop("_cookie_value"))
 seen = st.session_state.get("auth_seen")
-if seen is not None and time.time() - seen > SESSION_SECONDS:     # idle session expiry
+if seen is not None and not st.session_state.get("remembered") and time.time() - seen > SESSION_SECONDS:     # idle expiry (not for "keep me signed in")
     logout("Your session expired. Please sign in again.")
     st.rerun()
 st.session_state["auth_seen"] = time.time()

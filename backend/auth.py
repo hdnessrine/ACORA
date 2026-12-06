@@ -91,6 +91,8 @@ def set_password(s: Session, user: User, new_password: str) -> None:
     check_password_policy(new_password, user.username or "")
     user.password_hash = hash_password(new_password)
     user.failed_logins, user.locked_until = 0, None
+    from backend import remember
+    remember.revoke_all(s, user.id)            # a new password signs the user out everywhere
     _audit(s, user, "password_changed", "password changed")
     s.flush()
 

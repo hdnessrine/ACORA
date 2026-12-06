@@ -99,3 +99,16 @@ def test_sign_in_with_email_or_username(s):
     assert auth.authenticate(s, u.username, DEMO_PASSWORD).id == u.id
     with pytest.raises(auth.AuthError):
         auth.authenticate(s, "nobody@gmail.example", DEMO_PASSWORD)
+
+
+def test_remember_token_lifecycle(s):
+    from backend import remember
+    u = accountant(s); now = datetime.utcnow()
+    tok = remember.issue(s, u, now=now); s.commit()
+    assert remember.validate(s, tok, now=now).id == u.id
+    assert remember.validate(s, tok + "x", now=now) is None and remember.validate(s, "", now=now) is None
+    assert remember.validate(s, tok, now=now + timedelta(days=remember.days() + 1)) is None          # expired
+    assert tok not in " ".join(e.detail for e in s.scalars(select(AuditEvent)))
+    remember.revoke(s, tok); assert remember.validate(s, tok, now=now) is None
+    tok2 = remember.issue(s, u, now=now); auth.set_password(s, u, "a-brand-new-pass-77")            # new password = signed out everywhere
+    assert remember.validate(s, tok2, now=now) is None
