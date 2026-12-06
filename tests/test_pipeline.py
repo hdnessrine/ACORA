@@ -175,3 +175,30 @@ def test_parallel_batch_is_faster_than_sequential_and_loses_nothing(s):
     assert len(s.scalars(select(VerificationResult)).all()) == 6
     # 6 requests x (analysis + extraction) x 0.4 s = ~4.8 s sequentially; parallel must be clearly faster
     assert par < 3.0, f"parallel batch took {par:.1f}s"
+
+
+def test_progress_stepper_follows_the_real_state_of_a_request(s):
+    from backend.progress import request_progress
+    acc, r = make(s, [("good.pdf", GOOD_PDF)])
+    # make() already ran nothing: only creation
+    req = s.get(Request, r.id)
+    st0 = {x.key: x.state for x in request_progress(s, req)}
+    assert st0["received"] == "done" and st0["understood"] == "current" and st0["verified"] == "todo"
+    ps.run_pipeline(s, acc, r.id, llm=fake_llm(GOOD_EXTRACT)); s.commit()
+    st1 = {x.key: x.state for x in request_progress(s, s.get(Request, r.id))}
+    assert st1 == {"received": "done", "understood": "done", "read": "done", "extracted": "done", "verified": "done", "decision": "current"}
+    from backend import approval_manager as am
+    am.decide(s, acc, r.id, "approve", "", reviewed=True); s.commit()
+    assert request_progress(s, s.get(Request, r.id))[-1].state == "done"
+
+
+def test_progress_marks_problems_and_missing_documents(s):
+    from backend.progress import request_progress
+    acc, bad = make(s, [("bad.pdf", BAD_PDF)], subject="bad")
+    ps.run_pipeline(s, acc, bad.id, llm=fake_llm(BAD_EXTRACT)); s.commit()
+    v = {x.key: x for x in request_progress(s, s.get(Request, bad.id))}
+    assert v["verified"].state == "attention" and "1 error" in v["verified"].detail
+    acc, none = make(s, [], subject="none")
+    ps.run_pipeline(s, acc, none.id, llm=fake_llm(GOOD_EXTRACT)); s.commit()
+    n = {x.key: x for x in request_progress(s, s.get(Request, none.id))}
+    assert n["read"].state == "skipped" and n["extracted"].state == "skipped" and n["decision"].state == "attention"

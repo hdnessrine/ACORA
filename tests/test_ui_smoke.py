@@ -38,7 +38,13 @@ def go(at, page, rid=None):
     assert not at.exception, at.exception
 
 
-def btn(at, prefix): return [b for b in at.button if b.label.startswith(prefix)]
+def btn(at, label):
+    """Exact label first (so "Approve" does not match "Approve & send"), then prefix."""
+    return [b for b in at.button if b.label == label] or [b for b in at.button if b.label.startswith(label)]
+def stamped(at, word):
+    return any('class="stamp' in m.value and word in m.value for m in at.markdown)
+
+
 def chk(at, prefix): return [c for c in at.checkbox if c.label.startswith(prefix)][0]
 def ta(at, prefix): return [t for t in at.text_area if t.label.startswith(prefix)][0]
 
@@ -66,30 +72,30 @@ def test_inbox_search_filter_and_sort(app):
 
 def test_dashboard_numbers_match_database(app):
     go(app, "Dashboard")
-    vals = [m.value for m in app.markdown if "stat-value" in m.value]
+    vals = [m.value for m in app.markdown if 'class="val"' in m.value]
     assert any(">3<" in v for v in vals) and any(">2<" in v for v in vals)   # 3 total, 2 pending review
 
 
 def test_approve_flow_through_ui(app):
     go(app, "Request details", app.ids["good"])
-    btn(app, "✅ Approve")[0].click().run()
+    btn(app, "Approve")[0].click().run()
     assert any("Confirm that you reviewed" in e.value for e in app.error)
     chk(app, "I reviewed").check()
-    btn(app, "✅ Approve")[0].click().run()
+    btn(app, "Approve")[0].click().run()
     assert not app.error and not app.exception
-    assert any("APPROVED" in i.value for i in app.info)
+    assert stamped(app, "Approved")
     ta(app, "Add a comment").set_value("Looks good."); btn(app, "Add comment")[0].click().run()
-    assert any("Looks good." in t.value for t in app.text)
+    assert any("Looks good." in m.value and "note" in m.value for m in app.markdown)
 
 
 def test_override_and_reject_flow_through_ui(app):
     go(app, "Request details", app.ids["bad"])
     chk(app, "I reviewed").check()
-    btn(app, "✅ Approve")[0].click().run()
+    btn(app, "Approve")[0].click().run()
     assert any("override" in e.value for e in app.error)
     ta(app, "Comment").set_value("Totals are wrong, the client was informed.")
-    btn(app, "⛔ Reject")[0].click().run()
-    assert not app.error and any("REJECTED" in i.value for i in app.info)
+    btn(app, "Reject")[0].click().run()
+    assert not app.error and stamped(app, "Rejected")
     assert btn(app, "Reopen for review")
 
 
@@ -99,7 +105,7 @@ def test_reply_release_flow_and_export(app):
     assert any("read the message" in e.value for e in app.error)
     chk(app, "I read this message").check()
     btn(app, "Approve & send")[0].click().run()
-    assert not app.exception and any("SENT (SIMULATED" in x.value for x in app.success)
+    assert not app.exception and any("SENT (SIMULATED" in m.value for m in app.markdown)
     go(app, "Inbox")
     btn(app, "Prepare CSV export")[0].click().run()
     assert "csv_export" in app.session_state
@@ -111,7 +117,7 @@ def test_other_firm_user_sees_nothing_and_cannot_open_foreign_request(app):
     go(app, "Inbox")
     assert len(btn(app, "Open")) == 0
     go(app, "Request details", app.ids["good"])
-    assert any("not authorized" in e.value for e in app.error)
+    assert any("not authorized" in m.value for m in app.markdown)
     go(app, "Audit log")
     assert not app.dataframe
 

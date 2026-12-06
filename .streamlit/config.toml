@@ -1,9 +1,91 @@
-[theme]
-base = "light"
-primaryColor = "#0F766E"
-backgroundColor = "#F5F7FA"
-secondaryBackgroundColor = "#FFFFFF"
-textColor = "#0F172A"
-
+# ACORA theme: "The Ledger Desk". Light = Paper, Dark = Ink. Switch in the app menu: Settings -> Theme (or follow the OS).
 [server]
 maxUploadSize = 10
+enableStaticServing = true
+
+[client]
+toolbarMode = "minimal"
+
+[[theme.fontFaces]]
+family = "IBM Plex Sans"
+url = "app/static/fonts/PlexSans-400.woff2"
+weight = 400
+[[theme.fontFaces]]
+family = "IBM Plex Sans"
+url = "app/static/fonts/PlexSans-500.woff2"
+weight = 500
+[[theme.fontFaces]]
+family = "IBM Plex Sans"
+url = "app/static/fonts/PlexSans-600.woff2"
+weight = 600
+[[theme.fontFaces]]
+family = "IBM Plex Sans Arabic"
+url = "app/static/fonts/PlexArabic-400.woff2"
+weight = 400
+[[theme.fontFaces]]
+family = "IBM Plex Sans Arabic"
+url = "app/static/fonts/PlexArabic-600.woff2"
+weight = 600
+[[theme.fontFaces]]
+family = "Source Serif 4"
+url = "app/static/fonts/SourceSerif-600.woff2"
+weight = 600
+[[theme.fontFaces]]
+family = "IBM Plex Mono"
+url = "app/static/fonts/PlexMono-400.woff2"
+weight = 400
+[[theme.fontFaces]]
+family = "IBM Plex Mono"
+url = "app/static/fonts/PlexMono-500.woff2"
+weight = 500
+
+[theme]
+font = "IBM Plex Sans, IBM Plex Sans Arabic, sans-serif"
+headingFont = "Source Serif 4, IBM Plex Sans Arabic, serif"
+codeFont = "IBM Plex Mono, monospace"
+baseFontSize = 15
+baseRadius = "0.5rem"
+buttonRadius = "0.5rem"
+showWidgetBorder = true
+headingFontWeights = [600, 600, 600, 600, 600, 600]
+headingFontSizes = ["2.1rem", "1.55rem", "1.2rem", "1.05rem", "0.95rem", "0.85rem"]
+
+[theme.light]
+primaryColor = "#17463F"
+backgroundColor = "#F4F0E8"
+secondaryBackgroundColor = "#FFFDF9"
+textColor = "#1B2430"
+borderColor = "#DDD5C5"
+linkColor = "#1F4E8C"
+redColor = "#B3261E"
+orangeColor = "#9A6200"
+yellowColor = "#9A6200"
+greenColor = "#1E6B3A"
+blueColor = "#1F4E8C"
+violetColor = "#5B3FA0"
+dataframeHeaderBackgroundColor = "#F1ECE0"
+[theme.light.sidebar]
+backgroundColor = "#EAE3D4"
+secondaryBackgroundColor = "#F6F1E6"
+textColor = "#1B2430"
+borderColor = "#D4CAB5"
+
+[theme.dark]
+primaryColor = "#5BC0A8"
+backgroundColor = "#0F141B"
+secondaryBackgroundColor = "#161D26"
+textColor = "#ECE7DB"
+borderColor = "#2A3442"
+linkColor = "#8DB6EA"
+redColor = "#F0867D"
+orangeColor = "#E3B04B"
+yellowColor = "#E3B04B"
+greenColor = "#6FCB8C"
+blueColor = "#8DB6EA"
+violetColor = "#B7A2EA"
+dataframeHeaderBackgroundColor = "#1B2430"
+[theme.dark.sidebar]
+backgroundColor = "#0B1016"
+secondaryBackgroundColor = "#121923"
+textColor = "#ECE7DB"
+borderColor = "#232D3A"

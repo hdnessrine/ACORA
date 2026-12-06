@@ -117,7 +117,7 @@ backend/                   request_service, request_classifier, analysis_service
                            reply_drafter, reply_service, approval_manager, email_connector, security, ai_engine
 database/                  SQLAlchemy models + SQLite setup (additive migrations, schema version 8)
 utils/                     file_validator, ocr, sample_docs (synthetic documents)
-tools/                     create_user, backup/restore, benchmark       tests/   249 automated tests (95 % coverage)
+tools/                     create_user, backup/restore, benchmark       tests/   251 automated tests (95 % coverage)
 docs/                      architecture, traceability, final verification, demo, usability protocol
 ```
 Architecture diagrams: `docs/ARCHITECTURE.md`. Requirements traceability: `docs/REQUIREMENTS_TRACEABILITY.md`.
@@ -155,3 +155,16 @@ Independent rule-based reader (cross-checks the AI, fills gaps with quotes, fall
 parallel batches · per-task models · reuse for identical files · supplier-identity / currency / credit-note checks ·
 VAT profiles (`ACORA_VAT_PROFILE=tn|fr|ma`) · real login · `.eml`/IMAP intake with de-duplication · SMTP with verified TLS ·
 Anthropic API mode · backup/restore (`python -m tools.backup create|restore`) · schema migration v9 · accuracy benchmark.
+
+## 12. Design: "The Ledger Desk"
+A calm, ledger-inspired interface for people who read numbers all day: warm paper and ink, **serif voice / sans for work / monospaced figures**
+(IBM Plex + Source Serif, self-hosted, Arabic in IBM Plex Sans Arabic), hairline rules, dotted leaders, a **double rule under totals**,
+a vermilion **margin tick** on the active page, a **rubber-stamp** when a decision is recorded, and restrained motion (disabled for
+`prefers-reduced-motion`). Light "Paper" and dark "Ink" themes (menu ⋮ → Settings → Theme, or follow your OS). Every element and its
+treatment is tracked in [`docs/DESIGN_PLAN.md`](docs/DESIGN_PLAN.md).
+
+| | |
+|---|---|
+| ![login](docs/img/ui_login_light.png) | ![dashboard](docs/img/ui_dashboard_light.png) |
+| ![inbox](docs/img/ui_inbox_priority.png) | ![ledger](docs/img/ui_extracted_ledger.png) |
+| ![stamp](docs/img/ui_decision_stamp.png) | ![dark](docs/img/ui_dashboard_dark.png) |

@@ -1,0 +1,2 @@
+The fonts in this folder are IBM Plex Sans, IBM Plex Sans Arabic, IBM Plex Mono (IBM) and Source Serif 4 (Adobe),
+all licensed under the SIL Open Font License 1.1 (https://openfontlicense.org). Served from this repository so the app works offline.

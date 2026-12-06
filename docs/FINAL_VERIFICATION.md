@@ -4,7 +4,7 @@ Status: **PASS** = verified by executing it · **PARTIAL** = part verified · **
 Windows 11, Python 3.14. Reproduce: `python -m pytest tests -q` and `python -m tools.benchmark`.
 
 ## Summary
-* ****249 of 249 automated tests pass in one complete run**** (coverage of `backend`/`utils`/`database`: 95 %; the uncovered part is mostly the live streaming call to Claude, verified by the live runs below). A fresh clone of the pushed repository with a brand-new
+* ****251 of 251 automated tests pass in one complete run**** (coverage of `backend`/`utils`/`database`: 95 %; the uncovered part is mostly the live streaming call to Claude, verified by the live runs below). A fresh clone of the pushed repository with a brand-new
   virtual environment passed 244/244 of the tests that existed at that time.
 * **Accuracy benchmark** (`python -m tools.benchmark`, 36 labelled **synthetic** documents, real Claude + real Tesseract, 4 in parallel):
   **100 % of fields correct** (supplier, number, date, HT, VAT, TTC) across French/English text PDFs, scans, 100-dpi images,
