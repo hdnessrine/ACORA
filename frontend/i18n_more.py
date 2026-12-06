@@ -170,3 +170,20 @@ MORE.update({
     "Mailbox watcher": ("Surveillance de la boîte mail", "مراقبة صندوق البريد"), "new e-mails are imported and processed automatically": ("les nouveaux e-mails sont importés et traités automatiquement", "تُستورد الرسائل الجديدة وتُعالج تلقائياً"),
     "Automatic import": ("Import automatique", "الاستيراد التلقائي"), "Checks every": ("Vérifie toutes les", "يتحقق كل"), "Last check": ("Dernière vérification", "آخر فحص"), "Last result": ("Dernier résultat", "آخر نتيجة"), "Last error": ("Dernière erreur", "آخر خطأ"),
 })
+
+MORE.update({
+    "My mailbox": ("Ma boîte mail", "بريدي"), "Connected": ("Connectée", "متصل"), "not yet": ("pas encore", "ليس بعد"),
+    "ACORA checks it by itself and imports every new e-mail that has documents.": ("ACORA la consulte tout seul et importe chaque nouvel e-mail contenant des documents.", "يفحصه ACORA تلقائياً ويستورد كل رسالة جديدة تحتوي على مستندات."),
+    "Check my mailbox now": ("Vérifier ma boîte mail maintenant", "افحص بريدي الآن"), "Checking...": ("Vérification...", "جارٍ الفحص..."),
+    "To use another mailbox, connect it below.": ("Pour utiliser une autre boîte, connectez-la ci-dessous.", "لاستخدام بريد آخر اربطه أدناه."),
+    "No mailbox is connected yet. It takes about 2 minutes: follow the 3 steps.": ("Aucune boîte mail n'est connectée. Cela prend environ 2 minutes : suivez les 3 étapes.", "لم يتم ربط أي بريد بعد. يستغرق نحو دقيقتين: اتبع الخطوات الثلاث."),
+    "My e-mail service": ("Mon service de messagerie", "خدمة بريدي"),
+    "Step 1: turn on 2-step verification": ("Étape 1 : activer la validation en 2 étapes", "الخطوة 1: فعّل التحقق بخطوتين"), "one time, on your e-mail service's website": ("une seule fois, sur le site de votre messagerie", "مرة واحدة على موقع خدمة بريدك"),
+    "Your e-mail service needs it before it allows an app password. If it is already on, skip to step 2.": ("Votre messagerie l'exige avant d'autoriser un mot de passe d'application. S'il est déjà activé, passez à l'étape 2.", "تشترطه خدمة البريد قبل السماح بكلمة مرور التطبيق. إن كان مفعلاً فانتقل للخطوة 2."),
+    "Open the page for step 1": ("Ouvrir la page de l'étape 1", "افتح صفحة الخطوة 1"), "Open the page for step 2": ("Ouvrir la page de l'étape 2", "افتح صفحة الخطوة 2"),
+    "Step 2: create an app password": ("Étape 2 : créer un mot de passe d'application", "الخطوة 2: أنشئ كلمة مرور للتطبيق"), "a special 16-letter password just for ACORA": ("un mot de passe spécial de 16 lettres rien que pour ACORA", "كلمة مرور خاصة من 16 حرفاً لـ ACORA فقط"),
+    "On the page: type the name ACORA, click Create, then copy the 16 letters that appear.": ("Sur la page : tapez le nom ACORA, cliquez sur Créer, puis copiez les 16 lettres affichées.", "في الصفحة: اكتب الاسم ACORA واضغط إنشاء ثم انسخ الأحرف الـ16 التي تظهر."),
+    "Step 3: paste it here": ("Étape 3 : collez-le ici", "الخطوة 3: الصقها هنا"), "Your e-mail address": ("Votre adresse e-mail", "عنوان بريدك الإلكتروني"), "The 16-letter app password": ("Le mot de passe d'application à 16 lettres", "كلمة مرور التطبيق المكونة من 16 حرفاً"),
+    "Connect my mailbox": ("Connecter ma boîte mail", "اربط بريدي"), "Testing the connection...": ("Test de la connexion...", "جارٍ اختبار الاتصال..."), "Only an accountant can connect a mailbox.": ("Seul un comptable peut connecter une boîte mail.", "يمكن للمحاسب فقط ربط البريد."),
+    "Your password is saved only on this computer and is never shown again. ACORA never deletes or sends anything without your approval.": ("Votre mot de passe n'est enregistré que sur cet ordinateur et n'est plus jamais affiché. ACORA ne supprime ni n'envoie rien sans votre accord.", "تُحفظ كلمة المرور على هذا الجهاز فقط ولا تُعرض مجدداً. لا يحذف ACORA ولا يرسل شيئاً دون موافقتك."),
+})
