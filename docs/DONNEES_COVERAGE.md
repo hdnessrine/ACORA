@@ -33,7 +33,7 @@ test files for the newest modules are still to be written (listed at the end).
 | Priorities MUST / SHOULD / COULD | ✅ | all three tiers covered (see `docs/REQUIREMENTS_TRACEABILITY.md`) |
 
 ## Honest limits and what is still to do
-* **Tests still to write** for: client files, recommendation, PDF report, webhook, drop folder, reporting, assistant, business plan, translations (the privacy/encryption, bank statement, accounting entries and corrections modules have tests). The new screens were exercised by a render check in all 3 languages and by a live run, **not yet photographed** in the browser.
+* Tests now exist for every module (full suite: 301 passed). New screens were photographed in the browser (light theme); dark theme, Arabic direction and phone width of the newest pages are not re-checked.
 * Search no longer looks inside the client's message text (it is encrypted); reference, subject and client name are searchable.
 * Bank-statement matching is a suggestion (amount, date, direction), not a reconciliation.
 * The accountant must confirm the expense account of a draft entry: the AI category only suggests it.

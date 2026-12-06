@@ -11,7 +11,7 @@ from backend import auth
 from backend.ai_engine import check_connection
 from database.database import init_db, session_scope
 from database.models import User
-from frontend import assistant, audit_log, clients, dashboard, inbox, notify, reports, request_details
+from frontend import assistant, audit_log, clients, dashboard, inbox, notify, reports, request_details, settings
 from frontend.components import brand_lockup, esc, inject_css, legend, md, user_card
 from frontend.icons import LOGO_MARK_LIGHT, svg
 
@@ -21,7 +21,7 @@ st.set_page_config(page_title="ACORA · Accounting document verification", page_
 inject_css()
 init_db()
 
-PAGES = ["Dashboard", "Inbox", "Client files", "Request details", "Audit log", "Reports", "Assistant"]
+PAGES = ["Dashboard", "Inbox", "Client files", "Request details", "Audit log", "Reports", "Assistant", "Settings"]
 SESSION_SECONDS = int(float(os.getenv("ACORA_SESSION_MINUTES", "60")) * 60)
 DEMO_MODE = os.getenv("ACORA_DEMO_MODE", "true").lower() == "true"
 st.session_state.setdefault("nav", "Dashboard")
@@ -97,30 +97,13 @@ with st.sidebar:
     md(brand_lockup())
     md(user_card(*display))
     st.radio("Navigation", PAGES, key="nav", label_visibility="collapsed", format_func=t)
-    st.selectbox(t("Language"), list(LANGS), key="lang_choice")
     md('<div style="height:1rem"></div>')
     with st.popover("Legend", icon=":material/help:", width="stretch"):
         legend()
-    with st.expander("Change password", icon=":material/key:"):
-        with st.form("chgpw", clear_on_submit=True):
-            old = st.text_input("Current password", type="password")
-            new = st.text_input("New password (10+ characters)", type="password")
-            if st.form_submit_button("Change"):
-                try:
-                    with session_scope() as s:
-                        auth.change_password(s, s.get(User, uid), old, new)
-                    notify.notify("Password changed.", "success")
-                    st.rerun()
-                except auth.AuthError as e:
-                    st.error(str(e))
-    if st.button(t("Test Claude connection"), icon=":material/bolt:", width="stretch"):
-        with st.spinner("Contacting Claude..."):
-            r = check_connection()
-        (st.success if r.ok else st.error)(r.message)
     if st.button(t("Log out"), icon=":material/logout:", width="stretch"):
         logout()
         st.rerun()
-    md('<div class="small" style="margin-top:1.2rem">Fictitious data only<br>Appearance: ⋮ menu → Settings → Theme</div>')
+    md('<div class="small" style="margin-top:1.2rem">Fictitious data only</div>')
 
 notify.flush()
 
@@ -132,4 +115,4 @@ with session_scope() as s:
         st.session_state.pop("selected_request", None)
     page = st.session_state["nav"]
     {"Dashboard": dashboard.render, "Inbox": inbox.render, "Client files": clients.render, "Request details": request_details.render,
-     "Audit log": audit_log.render, "Reports": reports.render, "Assistant": assistant.render}[page](user)
+     "Audit log": audit_log.render, "Reports": reports.render, "Assistant": assistant.render, "Settings": settings.render}[page](user)

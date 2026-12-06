@@ -25,9 +25,9 @@ TOKENS = {
         teal="#3FD0B9", coral="#FF8A6B", sun="#FFC857", sky="#6DB7FF", leaf="#7FDB8F", plum="#C99BFF", rose="#FF8FB8"),
 }
 
-NAV_COLORS = ["teal", "sky", "sun", "coral", "plum", "leaf", "rose"]   # one colour per navigation item
+NAV_COLORS = ["teal", "sky", "sun", "coral", "plum", "leaf", "rose", "sun"]   # one colour per navigation item
 
-NAV_ICONS = ["dashboard", "inbox", "folder", "file", "audit", "chart", "chat"]   # one per page, in PAGES order
+NAV_ICONS = ["dashboard", "inbox", "folder", "file", "audit", "chart", "chat", "gear"]   # one per page, in PAGES order
 
 
 def theme_mode() -> str:
