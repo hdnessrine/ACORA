@@ -187,3 +187,8 @@ MORE.update({
     "Connect my mailbox": ("Connecter ma boîte mail", "اربط بريدي"), "Testing the connection...": ("Test de la connexion...", "جارٍ اختبار الاتصال..."), "Only an accountant can connect a mailbox.": ("Seul un comptable peut connecter une boîte mail.", "يمكن للمحاسب فقط ربط البريد."),
     "Your password is saved only on this computer and is never shown again. ACORA never deletes or sends anything without your approval.": ("Votre mot de passe n'est enregistré que sur cet ordinateur et n'est plus jamais affiché. ACORA ne supprime ni n'envoie rien sans votre accord.", "تُحفظ كلمة المرور على هذا الجهاز فقط ولا تُعرض مجدداً. لا يحذف ACORA ولا يرسل شيئاً دون موافقتك."),
 })
+
+MORE.update({
+    "Type the new password again": ("Saisissez à nouveau le nouveau mot de passe", "أعد كتابة كلمة المرور الجديدة"), "The two passwords are not the same.": ("Les deux mots de passe sont différents.", "كلمتا المرور غير متطابقتين."),
+    "Username or e-mail": ("Nom d'utilisateur ou e-mail", "اسم المستخدم أو البريد الإلكتروني"),
+})

@@ -361,6 +361,8 @@ def test_get_connector_defaults_to_simulated_and_uses_env(monkeypatch):
     monkeypatch.delenv("ACORA_SMTP_USER", raising=False)
     assert isinstance(get_connector(), SimulatedConnector)          # remote host without credentials yet: nothing is really sent
     monkeypatch.setenv("ACORA_SMTP_USER", "me@example.test")
+    assert isinstance(get_connector(), SimulatedConnector)          # a login without its password is still "not set up"
+    monkeypatch.setenv("ACORA_SMTP_PASSWORD", "app-password-1234")
     c = get_connector()
     assert isinstance(c, SMTPConnector) and c.host == "smtp.example.test" and c.port == 587
 

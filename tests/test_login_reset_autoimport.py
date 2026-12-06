@@ -89,3 +89,13 @@ def test_watcher_survives_errors(s, monkeypatch):
     def boom(*a, **k): raise RuntimeError("imap down")
     monkeypatch.setattr(auto_import.mail_intake, "fetch_and_import", boom)
     assert auto_import.run_once(connector=object())["imported"] == 0 and "imap down" in auto_import.STATUS["error"]
+
+
+def test_sign_in_with_email_or_username(s):
+    u = accountant(s)
+    from backend.auth import DEMO_PASSWORD, hash_password
+    u.password_hash = hash_password(DEMO_PASSWORD); s.commit()
+    assert auth.authenticate(s, "amira@gmail.example", DEMO_PASSWORD).id == u.id
+    assert auth.authenticate(s, u.username, DEMO_PASSWORD).id == u.id
+    with pytest.raises(auth.AuthError):
+        auth.authenticate(s, "nobody@gmail.example", DEMO_PASSWORD)

@@ -358,6 +358,10 @@ button[data-testid^="stBaseButton-secondary"] { border: 2px solid color-mix(in s
 button[data-testid^="stBaseButton-secondary"]:hover:not(:disabled) { border-color: var(--coral) !important; color: var(--coral) !important; background: color-mix(in srgb, var(--coral) 8%, var(--surface)) !important; }
 button[data-testid^="stBaseButton"]:focus:not(:focus-visible) { box-shadow: none !important; outline: none !important; }
 button[data-testid^="stBaseButton"]:focus-visible { outline: 3px solid color-mix(in srgb, var(--teal) 55%, transparent) !important; outline-offset: 2px; }
+/* password fields: exactly ONE eye. Edge/IE draw their own reveal icon on top of Streamlit's: hide it; keep Streamlit's visible in every theme */
+input[type="password"]::-ms-reveal, input[type="password"]::-ms-clear { display: none !important; }
+[data-testid="stTextInput"] button[kind="borderless"], [data-testid="stTextInput"] button[kind="borderlessIcon"], [data-baseweb="input"] button { color: var(--ink2) !important; background: transparent !important; opacity: 1 !important; }
+[data-baseweb="input"] button svg { color: var(--ink2) !important; fill: var(--ink2) !important; width: 1.1rem; height: 1.1rem; }
 /* inputs */
 [data-baseweb="input"], [data-baseweb="textarea"], [data-baseweb="select"] > div { border-radius: 14px !important; border: 2px solid var(--rule) !important; }
 [data-baseweb="input"]:focus-within, [data-baseweb="textarea"]:focus-within, [data-baseweb="select"] > div:focus-within { border-color: var(--teal) !important; box-shadow: 0 0 0 4px color-mix(in srgb, var(--teal) 20%, transparent) !important; }

@@ -52,7 +52,10 @@ def _audit(s: Session, user: User, action: str, detail: str) -> None:
 def authenticate(s: Session, username: str, password: str, now: datetime | None = None) -> User:
     now = now or datetime.utcnow()
     username = (username or "").strip().lower()
-    user = s.scalars(select(User).where(User.username == username)).first() if username else None
+    user = None
+    if username:   # sign in with the username OR the account's e-mail address
+        user = s.scalars(select(User).where(User.username == username)).first() or (
+            s.scalars(select(User).where(User.email == username, User.role == "accountant")).first() if "@" in username else None)
     if user is None or not user.password_hash:
         verify_password(password or "", _DUMMY)
         raise AuthError("Invalid username or password.")

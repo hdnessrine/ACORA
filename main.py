@@ -68,17 +68,21 @@ def forgot_view() -> None:
         with st.form("forgot2"):
             code = st.text_input("6-digit code", max_chars=6)
             new = st.text_input("New password (10+ characters)", type="password", autocomplete="new-password")
+            again = st.text_input("Type the new password again", type="password", autocomplete="new-password")
             if st.form_submit_button(t("Set the new password"), type="primary", icon=":material/lock_reset:", width="stretch"):
-                try:
-                    with session_scope() as s:
-                        password_reset.reset_password(s, st.session_state.get("reset_email", ""), code, new)
-                except (password_reset.ResetError, auth.AuthError) as e:
-                    st.error(str(e))
+                if new != again:
+                    st.error(t("The two passwords are not the same."))
                 else:
-                    for k in ("reset_step", "reset_email", "reset_demo_code", "login_view"):
-                        st.session_state.pop(k, None)
-                    st.session_state["login_notice"] = "Password changed. Sign in with your new password."
-                    st.rerun()
+                    try:
+                        with session_scope() as s:
+                            password_reset.reset_password(s, st.session_state.get("reset_email", ""), code, new)
+                    except (password_reset.ResetError, auth.AuthError) as e:
+                        st.error(str(e))
+                    else:
+                        for k in ("reset_step", "reset_email", "reset_demo_code", "login_view"):
+                            st.session_state.pop(k, None)
+                        st.session_state["login_notice"] = "Password changed. Sign in with your new password."
+                        st.rerun()
     if st.button(t("Back to sign in"), icon=":material/arrow_back:", key="back_login"):
         for k in ("reset_step", "reset_email", "reset_demo_code", "login_view"):
             st.session_state.pop(k, None)
@@ -105,7 +109,7 @@ def login_page() -> None:
             forgot_view()
             return
         with st.form("login"):
-            username = st.text_input("Username", autocomplete="username")
+            username = st.text_input("Username or e-mail", autocomplete="username")
             password = st.text_input("Password", type="password", autocomplete="current-password")
             if st.form_submit_button(t("Sign in"), type="primary", icon=":material/login:", width="stretch"):
                 try:

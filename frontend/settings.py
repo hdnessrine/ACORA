@@ -83,14 +83,18 @@ def render(user) -> None:
         with st.form("chgpw", clear_on_submit=True):
             old = st.text_input("Current password", type="password")
             new = st.text_input("New password (10+ characters)", type="password")
+            again = st.text_input("Type the new password again", type="password")
             if st.form_submit_button(t("Change password"), icon=":material/key:"):
-                try:
-                    with session_scope() as s:
-                        auth.change_password(s, s.get(User, uid), old, new)
-                    notify.notify("Password changed.", "success")
-                    st.rerun()
-                except auth.AuthError as e:
-                    st.error(str(e))
+                if new != again:
+                    st.error(t("The two passwords are not the same."))
+                else:
+                    try:
+                        with session_scope() as s:
+                            auth.change_password(s, s.get(User, uid), old, new)
+                        notify.notify("Password changed.", "success")
+                        st.rerun()
+                    except auth.AuthError as e:
+                        st.error(str(e))
     with tab_e:
         section("AI engine")
         md(ledger_table(["Setting", "Value"], [["Mode", "Anthropic API (key in .env)" if use_api_backend() else "Claude via the Agent SDK (no API key, no tools)"],
