@@ -31,13 +31,14 @@ def render(user) -> None:
     for cid, name, ref, email, counts, last, missing in files:
         with st.container(border=True):
             left, right = st.columns([6, 1.3])
-            left.markdown(f'<div class="rc"><div class="meta"><span class="ref mono">{esc(ref)}</span><span>{esc(email or "no contact e-mail")}</span></div>'
+            left.markdown(f'<div class="cc"><div class="meta"><span class="ref mono">{esc(ref)}</span><span>{esc(email or "no contact e-mail")}</span></div>'
                           f'<div class="subj" dir="auto">{esc(name)}</div><div style="margin-top:.4rem">'
                           f'{chip(f"{counts["in_progress"]} in progress", "info", dot=False)} {chip(f"{counts["waiting_documents"]} waiting for documents", "rev", dot=False)} '
                           f'{chip(f"{counts["waiting_validation"]} waiting for validation", "warn", dot=False)} {chip(f"{counts["done"]} done", "ok", dot=False)}</div></div>',
                           unsafe_allow_html=True)
-            right.button(t("Open"), key=f"cl_{cid}", on_click=lambda c=cid: st.session_state.update(selected_client=c), width="stretch",
-                         icon=":material/folder_open:")
+            is_open = st.session_state.get("selected_client") == cid
+            right.button(t("Close") if is_open else t("Open"), key=f"cl_{cid}", width="stretch", icon=":material/close:" if is_open else ":material/folder_open:",
+                         on_click=lambda c=cid, o=is_open: st.session_state.update(selected_client=None if o else c))
     cid = st.session_state.get("selected_client")
     if cid is None:
         return

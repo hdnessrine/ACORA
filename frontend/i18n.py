@@ -53,7 +53,7 @@ TR: dict[str, tuple[str, str]] = {  # English: (French, Arabic)
     "No request selected": ("Aucune demande sélectionnée", "لم يتم اختيار طلب"), "No verification yet": ("Pas encore de vérification", "لا يوجد تحقق بعد"),
     "No draft yet": ("Pas encore de brouillon", "لا توجد مسودة بعد"), "No audit events yet": ("Aucun événement d'audit", "لا توجد أحداث تدقيق بعد"),
     # new pages
-    "Settings": ("Paramètres", "الإعدادات"), "Account and display": ("Compte et affichage", "الحساب والعرض"), "AI engine": ("Moteur IA", "محرك الذكاء الاصطناعي"),
+    "Close": ("Fermer", "إغلاق"), "Settings": ("Paramètres", "الإعدادات"), "Account and display": ("Compte et affichage", "الحساب والعرض"), "AI engine": ("Moteur IA", "محرك الذكاء الاصطناعي"),
     "Security": ("Sécurité", "الأمان"), "Integrations": ("Intégrations", "التكاملات"), "Interface language": ("Langue de l'interface", "لغة الواجهة"),
     "Change password": ("Changer le mot de passe", "تغيير كلمة المرور"), "Language": ("Langue", "اللغة"), "Ask a question about your files": ("Posez une question sur vos dossiers", "اطرح سؤالاً عن ملفاتك"),
     "Business plan helper": ("Assistant plan d'affaires", "مساعد خطة العمل"), "Financial report": ("Rapport financier", "التقرير المالي"),

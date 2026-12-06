@@ -169,6 +169,8 @@ table.lt { width: 100%; border-collapse: collapse; font-size: .9rem; }
 [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] > [data-testid="stMarkdown"] .pri-medium) { border-left: 5px solid var(--warn) !important; }
 [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] > [data-testid="stMarkdown"] .pri-low) { border-left: 5px solid var(--ok) !important; }
 [data-testid="stElementContainer"]:has(> [data-testid="stMarkdown"] .pri-marker) { height: 0; margin: 0 0 -1rem; }
+.cc { animation: rise .28s ease both; } .cc .subj { font-family: "Fraunces", "IBM Plex Sans Arabic", Georgia, serif; font-weight: 600; font-size: 1.15rem; color: var(--ink); unicode-bidi: plaintext; margin-bottom: .1rem; }
+.cc .meta { color: var(--ink3); font-size: .82rem; margin: 0 0 .35rem; display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; } .cc .meta .ref { color: var(--ink2); }
 .rc { animation: rise .28s ease both; animation-delay: var(--d, 0ms); }
 .rc .subj { font-family: "Fraunces", "IBM Plex Sans Arabic", Georgia, serif; font-weight: 600; font-size: 1.12rem; color: var(--ink); unicode-bidi: plaintext; }
 .rc .meta { color: var(--ink3); font-size: .82rem; margin: .1rem 0 .45rem; display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; }
@@ -327,6 +329,8 @@ button[data-testid^="stBaseButton-primary"] { background: linear-gradient(135deg
 button[data-testid^="stBaseButton-primary"]:hover:not(:disabled) { filter: brightness(1.06) saturate(1.1); box-shadow: 0 16px 28px -10px var(--teal); }
 button[data-testid^="stBaseButton-secondary"] { border: 2px solid color-mix(in srgb, var(--coral) 45%, var(--rule2)) !important; background: var(--surface) !important; }
 button[data-testid^="stBaseButton-secondary"]:hover:not(:disabled) { border-color: var(--coral) !important; color: var(--coral) !important; background: color-mix(in srgb, var(--coral) 8%, var(--surface)) !important; }
+button[data-testid^="stBaseButton"]:focus:not(:focus-visible) { box-shadow: none !important; outline: none !important; }
+button[data-testid^="stBaseButton"]:focus-visible { outline: 3px solid color-mix(in srgb, var(--teal) 55%, transparent) !important; outline-offset: 2px; }
 /* inputs */
 [data-baseweb="input"], [data-baseweb="textarea"], [data-baseweb="select"] > div { border-radius: 14px !important; border: 2px solid var(--rule) !important; }
 [data-baseweb="input"]:focus-within, [data-baseweb="textarea"]:focus-within, [data-baseweb="select"] > div:focus-within { border-color: var(--teal) !important; box-shadow: 0 0 0 4px color-mix(in srgb, var(--teal) 20%, transparent) !important; }
