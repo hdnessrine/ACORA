@@ -158,3 +158,15 @@ MORE.update({
     "Expenses by category (HT, AI interpretation)": ("Dépenses par catégorie (HT, interprétation IA)", "المصروفات حسب الفئة (تفسير الذكاء الاصطناعي)"),
     "Fictitious data only": ("Données fictives uniquement", "بيانات وهمية فقط"), "Nothing to show.": ("Rien à afficher.", "لا شيء للعرض."),
 })
+
+MORE.update({
+    "Forgot password?": ("Mot de passe oublié ?", "نسيت كلمة المرور؟"), "Forgot your password?": ("Mot de passe oublié ?", "هل نسيت كلمة المرور؟"),
+    "a one-time code is sent to your mailbox": ("un code à usage unique est envoyé à votre boîte mail", "يُرسل رمز لمرة واحدة إلى بريدك"),
+    "Your account e-mail": ("E-mail de votre compte", "البريد الإلكتروني لحسابك"), "Send me a code": ("Envoyez-moi un code", "أرسل لي رمزاً"),
+    "6-digit code": ("Code à 6 chiffres", "الرمز المكوّن من 6 أرقام"), "Set the new password": ("Définir le nouveau mot de passe", "تعيين كلمة المرور الجديدة"),
+    "Back to sign in": ("Retour à la connexion", "العودة إلى تسجيل الدخول"), "Sign in": ("Se connecter", "تسجيل الدخول"),
+    "If this address belongs to an account, a 6-digit code was sent to it. It is valid for 10 minutes.": ("Si cette adresse correspond à un compte, un code à 6 chiffres y a été envoyé. Il est valable 10 minutes.", "إذا كان هذا العنوان مرتبطاً بحساب فقد أُرسل إليه رمز من 6 أرقام. صالح لمدة 10 دقائق."),
+    "Password changed. Sign in with your new password.": ("Mot de passe modifié. Connectez-vous avec le nouveau.", "تم تغيير كلمة المرور. سجّل الدخول بالجديدة."),
+    "Mailbox watcher": ("Surveillance de la boîte mail", "مراقبة صندوق البريد"), "new e-mails are imported and processed automatically": ("les nouveaux e-mails sont importés et traités automatiquement", "تُستورد الرسائل الجديدة وتُعالج تلقائياً"),
+    "Automatic import": ("Import automatique", "الاستيراد التلقائي"), "Checks every": ("Vérifie toutes les", "يتحقق كل"), "Last check": ("Dernière vérification", "آخر فحص"), "Last result": ("Dernier résultat", "آخر نتيجة"), "Last error": ("Dernière erreur", "آخر خطأ"),
+})

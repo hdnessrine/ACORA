@@ -8,12 +8,12 @@ import streamlit as st
 from frontend.i18n import LANGS, install as install_i18n, t
 from frontend.theme import os_mode, theme_mode
 
-from backend import auth
+from backend import auth, auto_import, password_reset
 from backend.ai_engine import check_connection
 from database.database import init_db, session_scope
 from database.models import User
 from frontend import assistant, audit_log, clients, dashboard, inbox, notify, reports, request_details, settings
-from frontend.components import brand_lockup, esc, inject_css, legend, md, user_card
+from frontend.components import brand_lockup, esc, inject_css, legend, md, section, user_card
 from frontend.icons import LOGO_MARK_LIGHT, svg
 
 st.session_state["lang"] = LANGS.get(st.session_state.get("lang_choice", "English"), "en")   # before any translated text
@@ -22,6 +22,7 @@ st.set_page_config(page_title="ACORA · Accounting document verification", page_
                    layout="wide", initial_sidebar_state="expanded")
 inject_css()
 init_db()
+_watcher_on = auto_import.start()   # keeps waiting for new e-mails (one thread per process)
 
 PAGES = ["Dashboard", "Inbox", "Client files", "Request details", "Audit log", "Reports", "Assistant", "Settings"]
 SESSION_SECONDS = int(float(os.getenv("ACORA_SESSION_MINUTES", "60")) * 60)
@@ -42,6 +43,48 @@ def logout(reason: str = "") -> None:
         st.session_state["login_notice"] = reason
 
 
+def forgot_view() -> None:
+    """The only other page of the login area: forgotten password, secured by a one-time code sent to the account's mailbox."""
+    section("Forgot your password?", "a one-time code is sent to your mailbox")
+    step = st.session_state.get("reset_step", 1)
+    if step == 1:
+        with st.form("forgot1"):
+            email = st.text_input("Your account e-mail")
+            if st.form_submit_button(t("Send me a code"), type="primary", icon=":material/mail:", width="stretch"):
+                try:
+                    with session_scope() as s:
+                        shown = password_reset.request_code(s, email, demo=DEMO_MODE)
+                except password_reset.ResetError as e:
+                    st.error(str(e))
+                except Exception as e:  # noqa: BLE001
+                    st.error(f"The code could not be sent ({e.__class__.__name__}). Check the SMTP settings.")
+                else:
+                    st.session_state.update(reset_step=2, reset_email=email, reset_demo_code=shown)
+                    st.rerun()
+    else:
+        st.info("If this address belongs to an account, a 6-digit code was sent to it. It is valid for 10 minutes.")
+        if st.session_state.get("reset_demo_code"):
+            st.warning(f"Demo mode, no mail server configured: your code is {st.session_state['reset_demo_code']}. In a real deployment it is only e-mailed.")
+        with st.form("forgot2"):
+            code = st.text_input("6-digit code", max_chars=6)
+            new = st.text_input("New password (10+ characters)", type="password", autocomplete="new-password")
+            if st.form_submit_button(t("Set the new password"), type="primary", icon=":material/lock_reset:", width="stretch"):
+                try:
+                    with session_scope() as s:
+                        password_reset.reset_password(s, st.session_state.get("reset_email", ""), code, new)
+                except (password_reset.ResetError, auth.AuthError) as e:
+                    st.error(str(e))
+                else:
+                    for k in ("reset_step", "reset_email", "reset_demo_code", "login_view"):
+                        st.session_state.pop(k, None)
+                    st.session_state["login_notice"] = "Password changed. Sign in with your new password."
+                    st.rerun()
+    if st.button(t("Back to sign in"), icon=":material/arrow_back:", key="back_login"):
+        for k in ("reset_step", "reset_email", "reset_demo_code", "login_view"):
+            st.session_state.pop(k, None)
+        st.rerun()
+
+
 def login_page() -> None:
     left, right = st.columns([1.15, 1], gap="large")
     with left:
@@ -58,6 +101,9 @@ def login_page() -> None:
         md(brand_lockup("Sign in to your firm's workspace"))
         if "login_notice" in st.session_state:
             st.info(st.session_state.pop("login_notice"))
+        if st.session_state.get("login_view") == "forgot":
+            forgot_view()
+            return
         with st.form("login"):
             username = st.text_input("Username", autocomplete="username")
             password = st.text_input("Password", type="password", autocomplete="current-password")
@@ -72,6 +118,9 @@ def login_page() -> None:
                     st.session_state["auth_user_id"] = uid
                     st.session_state["auth_seen"] = time.time()
                     st.rerun()
+        if st.button(t("Forgot password?"), type="tertiary", key="to_forgot"):
+            st.session_state["login_view"] = "forgot"
+            st.rerun()
         if DEMO_MODE:
             md('<div class="demo"><b>Demo mode.</b> Users <code>amira</code> (firm Atlas) and <code>sami</code> (firm Horizon) · '
                f'password <code>{esc(auth.DEMO_PASSWORD)}</code></div>')
@@ -98,10 +147,6 @@ with session_scope() as s:
 with st.sidebar:
     md(brand_lockup())
     md(user_card(*display))
-    dark = theme_mode() == "dark"
-    st.button(t("Light mode") if dark else t("Dark mode"), key="theme_btn", width="stretch", icon=":material/light_mode:" if dark else ":material/dark_mode:",
-              on_click=lambda: st.session_state.update(theme_choice="light" if dark else "dark"))
-    st.selectbox(t("Language"), list(LANGS), key="lang_choice", label_visibility="collapsed")
     st.radio("Navigation", PAGES, key="nav", label_visibility="collapsed", format_func=t)
     md('<div style="height:1rem"></div>')
     with st.popover("Legend", icon=":material/help:", width="stretch"):

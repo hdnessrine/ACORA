@@ -272,13 +272,13 @@ def test_init_db_is_idempotent_and_records_schema_version(tmp_path, monkeypatch)
     dbm.init_db()
     dbm.init_db()                                             # second start must change nothing
     with dbm.session_scope() as sess:
-        assert sess.get(SchemaInfo, "schema_version").value == str(dbm.SCHEMA_VERSION) == "9"
+        assert sess.get(SchemaInfo, "schema_version").value == str(dbm.SCHEMA_VERSION) == "10"
         assert sess.scalar(select(func.count(User.id))) == 2   # seeded exactly once
     with dbm.session_scope() as sess:                         # simulate an older database being upgraded
         sess.get(SchemaInfo, "schema_version").value = "5"
     dbm.init_db()
     with dbm.session_scope() as sess:
-        assert sess.get(SchemaInfo, "schema_version").value == "9"
+        assert sess.get(SchemaInfo, "schema_version").value == "10"
 
 
 def test_database_rejects_invalid_decision_values(s):
@@ -358,6 +358,9 @@ def test_get_connector_defaults_to_simulated_and_uses_env(monkeypatch):
     monkeypatch.delenv("ACORA_SMTP_HOST", raising=False)
     assert isinstance(get_connector(), SimulatedConnector)
     monkeypatch.setenv("ACORA_SMTP_HOST", "smtp.example.test")
+    monkeypatch.delenv("ACORA_SMTP_USER", raising=False)
+    assert isinstance(get_connector(), SimulatedConnector)          # remote host without credentials yet: nothing is really sent
+    monkeypatch.setenv("ACORA_SMTP_USER", "me@example.test")
     c = get_connector()
     assert isinstance(c, SMTPConnector) and c.host == "smtp.example.test" and c.port == 587
 

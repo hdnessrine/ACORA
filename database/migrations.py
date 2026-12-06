@@ -7,11 +7,12 @@ v8 -> v9: users.username/password_hash/failed_logins/locked_until (authenticatio
 """
 from sqlalchemy import inspect, text
 
-SCHEMA_VERSION = 9
+SCHEMA_VERSION = 10
 
 ADDED_COLUMNS = [  # (table, column, DDL type)
     ("users", "username", "VARCHAR(60)"),
     ("users", "password_hash", "VARCHAR(255) DEFAULT ''"),
+    ("users", "email", "VARCHAR(200) DEFAULT ''"),   # v10: the account's own mailbox address (password-reset code, mailbox watcher)
     ("users", "failed_logins", "INTEGER DEFAULT 0"),
     ("users", "locked_until", "DATETIME"),
     ("requests", "message_id", "VARCHAR(255)"),

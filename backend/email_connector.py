@@ -75,8 +75,8 @@ def get_connector() -> "EmailConnector":
     """SMTP if configured in the environment, otherwise the simulated connector."""
     import os
     host = os.getenv("ACORA_SMTP_HOST", "").strip()
-    if not host:
-        return SimulatedConnector()
+    if not host or (not os.getenv("ACORA_SMTP_USER", "").strip() and host not in SMTPConnector.LOCAL):
+        return SimulatedConnector()          # no host, or a remote host without credentials yet (still being set up): nothing is really sent
     return SMTPConnector(host, int(os.getenv("ACORA_SMTP_PORT", "587")), os.getenv("ACORA_SMTP_FROM", "acora@localhost"),
                          os.getenv("ACORA_SMTP_USER", ""), os.getenv("ACORA_SMTP_PASSWORD", ""),
                          os.getenv("ACORA_SMTP_STARTTLS", "true").lower() == "true")

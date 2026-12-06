@@ -58,9 +58,23 @@ class User(Base):
     role: Mapped[str] = mapped_column(String(20))  # "accountant" | "client"
     username: Mapped[str | None] = mapped_column(String(60), index=True, nullable=True)
     password_hash: Mapped[str] = mapped_column(String(255), default="")   # scrypt, never the password
+    email: Mapped[str] = mapped_column(String(200), default="")
     failed_logins: Mapped[int] = mapped_column(Integer, default=0)
     locked_until: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     firm: Mapped[Firm] = relationship()
+
+
+class PasswordReset(Base):
+    """One-time code for a forgotten password. Only a salted hash of the code is stored; it expires and is single-use."""
+    __tablename__ = "password_resets"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    salt: Mapped[str] = mapped_column(String(32))
+    code_hash: Mapped[str] = mapped_column(String(64))
+    expires_at: Mapped[datetime] = mapped_column(DateTime)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    used: Mapped[bool] = mapped_column(default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
 
 class Request(Base):

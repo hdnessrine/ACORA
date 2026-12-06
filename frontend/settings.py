@@ -65,6 +65,13 @@ def render(user) -> None:
             ["Your role", user.role], ["Your firm", user.firm.name],
             ["Sensitive actions", "always require your explicit approval"]]))
     with tab_i:
+        from backend import auto_import
+        section("Mailbox watcher", "new e-mails are imported and processed automatically")
+        stt = auto_import.STATUS
+        md(ledger_table(["Setting", "Value"], [["Automatic import", _on(auto_import.enabled())],
+                                                ["Checks every", f"{os.getenv('ACORA_POLL_SECONDS', '60')} s"],
+                                                ["Last check", stt["last_run"].strftime("%Y-%m-%d %H:%M:%S") if stt["last_run"] else "not yet"],
+                                                ["Last result", stt["last_result"]], ["Last error", stt["error"] or "none"]]))
         section("Integrations", "values are never displayed")
         md(ledger_table(["Integration", "State"], [
             ["Mailbox (IMAP)", _on(bool(os.getenv("ACORA_IMAP_HOST", "").strip()))],

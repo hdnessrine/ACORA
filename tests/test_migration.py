@@ -39,7 +39,7 @@ def test_v8_database_is_upgraded_in_place_and_keeps_its_data(tmp_path, monkeypat
     dbm.init_db()
     dbm.init_db()                                                      # idempotent
     with dbm.session_scope() as s:
-        assert s.get(SchemaInfo, "schema_version").value == str(SCHEMA_VERSION) == "9"
+        assert s.get(SchemaInfo, "schema_version").value == str(SCHEMA_VERSION) == "10"
         r = s.scalars(select(Request)).one()
         assert r.subject == "Ancienne facture" and r.sender == "old sender" and r.message_id is None   # data kept
         assert s.scalars(select(Client)).one().contact_email == ""

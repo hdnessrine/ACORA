@@ -59,6 +59,21 @@ def init_db() -> None:
         if s.scalar(select(Firm.id).limit(1)) is None:
             _seed(s)
         _prepare_demo_logins(s)
+        _prepare_emails(s)
+
+
+def _prepare_emails(s: Session) -> None:
+    """The first accountant uses the mailbox ACORA watches (ACORA_ACCOUNTANT_EMAIL, else ACORA_IMAP_USER);
+    other users without an address get a clearly fictitious demo one in demo mode."""
+    import os
+    mailbox = (os.getenv("ACORA_ACCOUNTANT_EMAIL") or os.getenv("ACORA_IMAP_USER") or "").strip().lower()
+    users = list(s.scalars(select(User).where(User.role == "accountant").order_by(User.id)))
+    if mailbox and users and not any(u.email == mailbox for u in users):
+        users[0].email = mailbox
+    if os.getenv("ACORA_DEMO_MODE", "true").lower() == "true":
+        for u in users:
+            if not u.email and u.username:
+                u.email = f"{u.username}@demo.acora.example"
 
 
 def _prepare_demo_logins(s: Session) -> None:
