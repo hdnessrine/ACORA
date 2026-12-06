@@ -23,7 +23,7 @@ TOKENS = {
         side="#0B1016", sideink="#ECE7DB", shadow="rgba(0,0,0,.55)", scrim="rgba(255,255,255,.04)"),
 }
 
-NAV_ICONS = ["dashboard", "inbox", "file", "audit"]   # Dashboard, Inbox, Request details, Audit log
+NAV_ICONS = ["dashboard", "inbox", "folder", "file", "audit", "chart", "chat"]   # one per page, in PAGES order
 
 
 def theme_mode() -> str:
@@ -288,4 +288,5 @@ button[data-baseweb="tab"][aria-selected="true"] { color: var(--brand); font-wei
 
 def inject_css() -> None:
     mode = theme_mode()
-    st.markdown(f"<style>{_vars(mode)}{BASE_CSS}{_nav_icon_css()}</style>", unsafe_allow_html=True)
+    from frontend.i18n import direction_css
+    st.markdown(f"<style>{_vars(mode)}{BASE_CSS}{_nav_icon_css()}</style>{direction_css()}", unsafe_allow_html=True)

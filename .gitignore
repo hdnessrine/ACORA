@@ -17,3 +17,6 @@ backups/
 .env.*
 !.env.example
 *.bak
+
+storage/.acora.key
+*.key

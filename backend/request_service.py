@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from backend.security import PermissionDenied, require_request_access
 from config import settings
 from database.models import AuditEvent, Client, Document, Request, User
+from utils.crypto import decrypt_bytes, encrypt_bytes
 from utils.file_validator import InvalidUpload, validate_upload
 
 SAMPLE_MESSAGES = [
@@ -23,6 +24,9 @@ SAMPLE_MESSAGES = [
 def _audit(s: Session, user: User, action: str, detail: str, request: Request | None = None) -> None:
     s.add(AuditEvent(firm_id=user.firm_id, request_id=request.id if request else None,
                      actor=user.name, action=action, detail=detail))
+    if request is not None:
+        from backend import webhooks
+        webhooks.emit(action, request.request_ref, request.status, request.client.reference if request.client else None)
 
 
 def _next_ref(s: Session) -> str:
@@ -51,7 +55,8 @@ def list_requests(s: Session, user: User, status: str | None = None, search: str
         q = q.where(Request.status == status)
     if search.strip():
         like = f"%{search.strip()}%"
-        q = q.where(Request.subject.ilike(like) | Request.description.ilike(like) | Request.request_ref.ilike(like))
+        # the client message is encrypted at rest (not searchable); subject, reference and client name are
+        q = q.join(Client, Client.id == Request.client_id).where(Request.subject.ilike(like) | Request.request_ref.ilike(like) | Client.name.ilike(like))
     return list(s.scalars(q.order_by(Request.submitted_at.desc(), Request.id.desc())))
 
 
@@ -96,7 +101,7 @@ def create_request(s: Session, user: User, client_id: int, subject: str, descrip
     try:
         for v in validated:
             path = settings.upload_dir / v.stored_name
-            path.write_bytes(v.content)
+            path.write_bytes(encrypt_bytes(v.content))      # encrypted at rest
             written.append(path)
             s.add(Document(request_id=req.id, original_name=v.original_name, stored_name=v.stored_name,
                            mime_type=v.mime_type, size_bytes=v.size_bytes, sha256=v.sha256))
@@ -119,7 +124,7 @@ def add_documents(s: Session, user: User, request_id: int, files: list[tuple[str
         req.status = "received"
         _audit(s, user, "request_reopened", "new documents received while waiting for documents", req)
     for v in validated:
-        (settings.upload_dir / v.stored_name).write_bytes(v.content)
+        (settings.upload_dir / v.stored_name).write_bytes(encrypt_bytes(v.content))
         s.add(Document(request_id=req.id, original_name=v.original_name, stored_name=v.stored_name,
                        mime_type=v.mime_type, size_bytes=v.size_bytes, sha256=v.sha256))
         _audit(s, user, "document_uploaded", f"{v.original_name} ({v.size_bytes} bytes)", req)
@@ -133,7 +138,7 @@ def read_document_bytes(s: Session, user: User, document_id: int) -> tuple[Docum
     if doc is None:
         raise LookupError("Document not found.")
     require_request_access(user, doc.request)
-    return doc, (settings.upload_dir / doc.stored_name).read_bytes()
+    return doc, decrypt_bytes((settings.upload_dir / doc.stored_name).read_bytes())
 
 
 def recent_audit(s: Session, user: User, request_id: int) -> list[AuditEvent]:

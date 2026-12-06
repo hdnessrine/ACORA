@@ -50,15 +50,15 @@ def test_ai_tools_are_disabled_by_design():
     assert src.count("tools=[], allowed_tools=[]") >= 2 and "bypassPermissions" not in src
 
 
-def test_demo_inbox_loader_creates_five_requests_with_valid_documents(s):
+def test_demo_inbox_loader_creates_six_requests_with_valid_documents(s):
     acc, _, _ = users(s)
-    assert load_demo_inbox(s, acc) == 5
+    assert load_demo_inbox(s, acc) == 6
     s.commit()
     reqs = svc.list_requests(s, acc)
-    assert len(reqs) == 5 and sum(len(r.documents) for r in reqs) == 3
+    assert len(reqs) == 6 and sum(len(r.documents) for r in reqs) == 4
     assert all(r.status == "received" and r.channel == "email" and "@" in r.sender for r in reqs)
     assert load_demo_inbox(s, acc) == 0                      # loading twice never duplicates (Message-ID)
-    s.commit(); assert len(svc.list_requests(s, acc)) == 5
+    s.commit(); assert len(svc.list_requests(s, acc)) == 6
 
 
 # ---- Anthropic API backend (fake client: no network, no key) ----------------------------------

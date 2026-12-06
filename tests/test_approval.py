@@ -316,7 +316,7 @@ def mail_server():
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]          # a free port, released just before the server takes it
     h = Catch()
-    c = Controller(h, hostname="127.0.0.1", port=port)
+    c = Controller(h, hostname="127.0.0.1", port=port, ready_timeout=30)
     c.start()
     yield h, port
     c.stop()
@@ -403,7 +403,7 @@ def _tls_server(tls_material, implicit: bool):
         sock.bind(("127.0.0.1", 0)); port = sock.getsockname()[1]
     h = Catch()
     c = Controller(h, hostname="127.0.0.1", port=port, ssl_context=srv if implicit else None,
-                   tls_context=None if implicit else srv, require_starttls=not implicit)
+                   tls_context=None if implicit else srv, require_starttls=not implicit, ready_timeout=30)
     c.start()
     return h, port, c
 

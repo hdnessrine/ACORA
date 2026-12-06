@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from backend.ai_engine import ask_claude
 from backend.security import detect_prompt_injection
+from utils.anonymize import mask_text
 
 RequestType = Literal["invoice_verification", "expense_receipt", "bank_statement", "payroll",
                       "tax_question", "general_inquiry", "other"]
@@ -104,7 +105,8 @@ def classify_request(subject: str, description: str, attachment_names: list[str]
                      llm: Callable[[str, str], str] | None = None,
                      max_attempts: int = 2) -> RequestAnalysis:
     llm = llm or (lambda p, s: ask_claude(p, s, task="classify"))
-    prompt = build_prompt(subject, description, attachment_names)
+    # data minimisation: e-mail addresses, phone numbers, IBAN/RIB/card numbers never reach the AI
+    prompt = build_prompt(mask_text(subject).text, mask_text(description).text, attachment_names)
     last_error = "unknown"
     for _ in range(max_attempts):
         try:

@@ -240,3 +240,38 @@ def fetch_and_import(s: Session, user: User, connector: IMAPConnector) -> dict:
         done.append(uid)
     connector.mark_seen(done)
     return summary
+
+
+def drop_folder() -> "Path":
+    import os
+    from pathlib import Path
+    from config import BASE_DIR
+    return Path(os.getenv("ACORA_DROP_FOLDER") or BASE_DIR / "storage" / "inbox_drop")
+
+
+def pending_in_drop_folder() -> int:
+    f = drop_folder()
+    return sum(1 for p in f.glob("*.eml") if p.is_file() and not p.is_symlink()) if f.exists() else 0
+
+
+def import_drop_folder(s: Session, user: User) -> dict:
+    """Workflow tools (Zapier + a synced Dropbox/Drive folder, Power Automate...) drop .eml files here; ACORA imports them and moves
+    each file to processed/ or failed/. Only plain .eml files up to the size limit; nothing outside the folder is touched."""
+    f = drop_folder()
+    (f / "processed").mkdir(parents=True, exist_ok=True)
+    (f / "failed").mkdir(parents=True, exist_ok=True)
+    summary = {"imported": 0, "duplicates": 0, "unassigned": 0, "failed": 0}
+    for p in sorted(f.glob("*.eml")):
+        if not p.is_file() or p.is_symlink() or p.stat().st_size > MAX_EMAIL_BYTES:
+            continue
+        try:
+            res = intake_email(s, user, p.read_bytes(), source="email")
+            s.commit()
+            summary["duplicates" if res.duplicate else "imported"] += 1
+            summary["unassigned"] += bool(res.unassigned and not res.duplicate)
+            p.replace(f / "processed" / p.name)
+        except Exception:  # noqa: BLE001  one bad file never stops the folder
+            s.rollback()
+            summary["failed"] += 1
+            p.replace(f / "failed" / p.name)
+    return summary

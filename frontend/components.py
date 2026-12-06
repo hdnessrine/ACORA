@@ -10,6 +10,7 @@ import streamlit as st
 
 from database.models import STATUS_LABELS
 from frontend import icons
+from frontend.i18n import t
 from frontend.theme import inject_css  # noqa: F401  (re-exported: main.py calls components.inject_css)
 
 
@@ -37,31 +38,34 @@ def chip(text: str, kind: str = "neutral", working: bool = False, dot: bool = Tr
 
 def status_badge(status: str) -> str:
     kind, working = STATUS_KIND.get(status, ("neutral", False))
-    return chip(STATUS_LABELS.get(status, status), kind, working)
+    return chip(t(STATUS_LABELS.get(status, status)), kind, working)
 
 
 def priority_badge(level: str, reason: str = "") -> str:
     kind, label = PRIORITY_KIND[level]
-    return chip(label, kind, title=reason)
+    return chip(t(label), kind, title=reason)
 
 
 def verification_badge(status: str) -> str:
     kind, label = VERIFICATION_KIND.get(status, ("neutral", status))
-    return chip(label, kind)
+    return chip(t(label), kind)
 
 
 # ---------------------------------------------------------------- structure
 def page_header(title: str, subtitle: str = "", eyebrow: str = "", ref: str = "", chips: str = "") -> None:
+    title, subtitle, eyebrow = t(title), t(subtitle), t(eyebrow)
     md('<div class="ph rise">' + (f'<div class="eyebrow">{esc(eyebrow)}</div>' if eyebrow else "")
        + '<div class="titlerow">' + (f'<span class="ref mono">{esc(ref)}</span>' if ref else "")
        + f"<h1 dir=\"auto\">{esc(title)}</h1>{chips}</div>" + (f"<p>{esc(subtitle)}</p>" if subtitle else "") + "</div>")
 
 
 def section(title: str, hint: str = "") -> None:
+    title, hint = t(title), t(hint)
     md(f'<div class="sec">{esc(title)}' + (f'<span class="hint">{esc(hint)}</span>' if hint else "") + "</div>")
 
 
 def stat_card(label: str, value, accent: str = "var(--brand)", sub: str = "", delay: int = 0) -> None:
+    label, sub = t(label), t(sub)
     md(f'<div class="stat" style="--accent:{accent};--d:{delay}ms"><div class="lbl">{esc(label)}</div>'
        f'<div class="val">{esc(value)}</div>' + (f'<div class="sub">{esc(sub)}</div>' if sub else "") + "</div>")
 
@@ -111,7 +115,8 @@ def callout(kind: str, title: str, body: str = "") -> None:
 
 
 def empty_state(title: str, body: str, steps: list[str] | None = None) -> None:
-    ol = "<ol>" + "".join(f"<li>{esc(s)}</li>" for s in steps) + "</ol>" if steps else ""
+    title, body = t(title), t(body)
+    ol = "<ol>" + "".join(f"<li>{esc(t(s))}</li>" for s in steps) + "</ol>" if steps else ""
     md(f'<div class="empty rise">{icons.EMPTY_SHEET}<div class="et">{esc(title)}</div><div class="eb">{esc(body)}</div>{ol}</div>')
 
 
@@ -125,7 +130,7 @@ def stepper(steps) -> None:
     out = ""
     for i, s in enumerate(steps, start=1):
         node = glyph.get(s.state, "")
-        out += (f'<div class="step {s.state}"><div class="node">{node or i}</div><div><div class="sl">{esc(s.label)}</div>'
+        out += (f'<div class="step {s.state}"><div class="node">{node or i}</div><div><div class="sl">{esc(t(s.label))}</div>'
                 f'<div class="sd">{esc(s.detail)}</div></div></div>')
     md(f'<div class="stepper rise" role="list" aria-label="Pipeline progress">{out}</div>')
 

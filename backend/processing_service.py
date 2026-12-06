@@ -11,10 +11,11 @@ from backend import analysis_service as an
 from backend import request_service as svc
 from backend.ai_engine import ask_claude
 from backend.duplicate_detector import DocFacts
-from backend.financial_extractor import ExtractionFailure, InvoiceData, extract_invoice
+from backend.bank_statement import (InvoiceRef, StatementData, extract_statement, is_statement_json, looks_like_statement)
+from backend.financial_extractor import AIField, ExtractionFailure, FIELD_NAMES, InvoiceData, _normalise, extract_invoice
 from backend.security import RateLimited, pipeline_limiter, require_accountant
 from backend.verification_engine import DocInput, Report, verify_documents
-from database.models import (AuditEvent, Document, ExtractionRecord, Request, User, VerificationResult)
+from database.models import (AuditEvent, Document, ExtractionRecord, FieldCorrection, Request, User, VerificationResult)
 
 LLM = Callable[[str, str], str] | None   # None = each task uses its own default model call
 
@@ -51,9 +52,17 @@ def extract_request_documents(s: Session, user: User, request_id: int, llm: LLM 
                 svc._audit(s, user, "extraction_reused", f"{doc.original_name}: identical file already extracted", req)
             else:
                 try:
-                    data = extract_invoice(pages, llm=llm)
-                    rec = ExtractionRecord(document_id=doc.id, outcome="ok", data_json=data.to_json())
+                    if looks_like_statement("\n".join(t for _, t in pages)):
+                        rec = ExtractionRecord(document_id=doc.id, outcome="ok",
+                                               data_json=extract_statement(pages, llm=llm, client_name=req.client.name).to_json())
+                    else:
+                        data = extract_invoice(pages, llm=llm, client_name=req.client.name)
+                        rec = ExtractionRecord(document_id=doc.id, outcome="ok", data_json=data.to_json())
                 except ExtractionFailure as f:
+                    if looks_like_statement("\n".join(t for _, t in pages)):   # no rule-based fallback for statements
+                        rec = ExtractionRecord(document_id=doc.id, outcome=f.kind, error_message=str(f))
+                        s.add(rec); svc._audit(s, user, "extraction_failed", f"{doc.original_name}: {f.kind}", req); s.flush(); out.append(rec)
+                        continue
                     from backend.rule_extractor import fallback_invoice
                     fb = fallback_invoice(pages)
                     if any(x.value for x in fb.fields.values()):   # AI down: quoted rule-based values, flagged
@@ -63,8 +72,12 @@ def extract_request_documents(s: Session, user: User, request_id: int, llm: LLM 
 
         s.add(rec)
         fallback = rec.outcome == "ok" and rec.error_message
+        masked = ""
+        if rec.outcome == "ok" and '"masked"' in rec.data_json:
+            from utils.anonymize import summary as mask_summary
+            masked = "; masked before AI: " + mask_summary(json.loads(rec.data_json).get("masked", {}))
         svc._audit(s, user, "extraction_fallback" if fallback else ("extraction" if rec.outcome == "ok" else "extraction_failed"),
-                   f"{doc.original_name}: {rec.outcome}" + (" (rule-based, AI unavailable)" if fallback else ""), req)
+                   f"{doc.original_name}: {rec.outcome}" + (" (rule-based, AI unavailable)" if fallback else "") + masked, req)
         s.flush()
         if commit_each:
             s.commit()    # keep the write lock short: other requests run in parallel
@@ -82,6 +95,24 @@ def _identical_extraction(s: Session, user: User, doc: Document) -> ExtractionRe
     return row
 
 
+def _statement_of(s: Session, doc_id: int) -> StatementData | None:
+    rec = latest_extraction(s, doc_id)
+    return StatementData.from_json(rec.data_json) if rec is not None and rec.outcome == "ok" and is_statement_json(rec.data_json) else None
+
+
+def _invoice_pool(s: Session, user: User, exclude_request_id: int) -> list[InvoiceRef]:
+    """Invoices already known to the firm (pending or approved), to suggest which one a bank transaction pays."""
+    pool = []
+    rows = s.scalars(select(Document).join(Request).where(Request.firm_id == user.firm_id, Request.id != exclude_request_id,
+                                                           Request.status.in_(("pending_review", "approved")))).all()
+    for d in rows:
+        data, _ = _data_of(s, d.id)
+        if data is not None and data.value("ttc"):
+            pool.append(InvoiceRef(d.request.request_ref, d.original_name, data.value("supplier_name"), data.value("invoice_number"),
+                                   data.value("ttc"), data.value("invoice_date"), data.direction))
+    return pool
+
+
 def _facts(doc: Document, req: Request, data: InvoiceData | None) -> DocFacts:
     return DocFacts(doc_id=doc.id, request_id=req.id, request_ref=req.request_ref, file_name=doc.original_name,
                     sha256=doc.sha256, supplier=data.value("supplier_name") if data else None,
@@ -97,7 +128,23 @@ def _data_of(s: Session, doc_id: int) -> tuple[InvoiceData | None, str]:
         return None, "Not extracted yet."
     if rec.outcome != "ok":
         return None, rec.error_message
-    return InvoiceData.from_json(rec.data_json), ""
+    if is_statement_json(rec.data_json):
+        return None, "bank statement"
+    data = InvoiceData.from_json(rec.data_json)
+    _apply_corrections(s, doc_id, data)
+    return data, ""
+
+
+def _apply_corrections(s: Session, doc_id: int, data: InvoiceData) -> None:
+    """Overlay the accountant's corrections (latest per field). A corrected value is human-verified, so it counts as matching."""
+    latest: dict[str, FieldCorrection] = {}
+    for c in s.scalars(select(FieldCorrection).where(FieldCorrection.document_id == doc_id).order_by(FieldCorrection.id)):
+        latest[c.field] = c
+    for name, c in latest.items():
+        fr = _normalise(name, AIField(value=c.new_value, page=None, quote=None), {})
+        fr.grounded, fr.origin, fr.quote = True, "accountant", "(corrected by the accountant)"
+        data.fields[name] = fr
+    data.corrected = sorted(latest)
 
 
 def verify_request(s: Session, user: User, request_id: int, today=None) -> VerificationResult:
@@ -107,7 +154,9 @@ def verify_request(s: Session, user: User, request_id: int, today=None) -> Verif
     for d in req.documents:
         data, err = _data_of(s, d.id)
         read = an.latest_read(s, d.id)
-        docs.append(DocInput(d.original_name, _facts(d, req, data), read.status if read else "failed", data, err))
+        stmt = _statement_of(s, d.id)
+        docs.append(DocInput(d.original_name, _facts(d, req, data), read.status if read else "failed", data, err,
+                             client_name=req.client.name, statement=stmt))
     # candidate duplicates: every other document of the same firm that has extracted data
     others = []
     other_docs = s.scalars(select(Document).join(Request).where(Request.firm_id == user.firm_id,
@@ -115,7 +164,7 @@ def verify_request(s: Session, user: User, request_id: int, today=None) -> Verif
     for od in other_docs:
         data, _ = _data_of(s, od.id)
         others.append(_facts(od, od.request, data))
-    report: Report = verify_documents(docs, others, today)
+    report: Report = verify_documents(docs, others, today, invoice_pool=_invoice_pool(s, user, req.id) if any(x.statement for x in docs) else None)
     checks, dups = report.to_dicts()
     row = VerificationResult(request_id=req.id, status=report.status,
                              checks_json=json.dumps(checks, ensure_ascii=False),
@@ -123,7 +172,8 @@ def verify_request(s: Session, user: User, request_id: int, today=None) -> Verif
     s.add(row)
     n_err = sum(1 for c in checks if c["severity"] == "error")
     n_warn = sum(1 for c in checks if c["severity"] == "warning")
-    svc._audit(s, user, "verification", f"status={report.status} errors={n_err} warnings={n_warn}", req)
+    used = ", ".join(d.original_name for d in req.documents)
+    svc._audit(s, user, "verification", f"status={report.status} errors={n_err} warnings={n_warn}; documents used: {used or 'none'}", req)
     s.flush()
     return row
 
@@ -196,6 +246,13 @@ def process_all_unprocessed(s: Session, user: User, llm: LLM = None, workers: in
             else:
                 failed += outcome == "failed"
                 err = msg or err
+    # bank statements are matched against the batch's invoices: verify them again once every invoice has been read
+    with session_scope() as s2:
+        u2 = s2.get(User, user_id)
+        for rid in ids:
+            r2 = s2.get(Request, rid)
+            if r2 is not None and any(_statement_of(s2, d.id) for d in r2.documents):
+                verify_request(s2, u2, rid)
     return done, failed, err
 
 
@@ -242,7 +299,7 @@ import io  # noqa: E402
 
 CSV_COLUMNS = ["request_ref", "client_ref", "file", "invoice_number", "invoice_date", "due_date", "supplier",
                "supplier_id", "currency", "total_ht", "vat_rate_percent", "vat_amount", "total_ttc",
-               "verification_status", "request_status", "unmatched_fields", "extraction_method"]
+               "verification_status", "request_status", "unmatched_fields", "extraction_method", "customer_name", "direction", "category"]
 
 
 def _safe_cell(v) -> str:
@@ -273,7 +330,7 @@ def export_csv(s: Session, user: User, request_ids: list[int] | None = None, app
         v = latest_verification(s, r.id)
         for d in r.documents:
             rec = latest_extraction(s, d.id)
-            if rec is None or rec.outcome != "ok":
+            if rec is None or rec.outcome != "ok" or is_statement_json(rec.data_json):
                 continue
             data = InvoiceData.from_json(rec.data_json)
             unmatched = [k for k, f in data.fields.items() if f.value and not f.grounded]
@@ -282,7 +339,7 @@ def export_csv(s: Session, user: User, request_ids: list[int] | None = None, app
                 data.value("invoice_date"), data.value("due_date"), data.value("supplier_name"),
                 data.value("supplier_id"), data.value("currency"), data.value("ht"), data.value("vat_rate"),
                 data.value("vat_amount"), data.value("ttc"), v.status if v else "not_verified", r.status,
-                " ".join(unmatched), data.method]])
+                " ".join(unmatched), data.method, data.value("customer_name"), data.direction, data.category]])
             rows += 1
     svc._audit(s, user, "export_csv", f"{rows} row(s) from {len(reqs)} request(s)")
     return buf.getvalue()
@@ -305,3 +362,46 @@ def impact_stats(s: Session, user: User) -> dict:
     return {"requests": reqs, "documents": docs, "machine_minutes": round(machine / 60, 1),
             "assumed_manual_minutes": round(manual, 1), "assumed_saved_minutes": round(max(0.0, manual - machine / 60), 1),
             "manual_minutes_per_doc": settings.manual_minutes_per_doc}
+
+
+# ---- Accountant corrections (modifications are recorded, never silent) -------------------------------------------
+def correct_field(s: Session, user: User, request_id: int, document_id: int, field_name: str, new_value: str, reason: str) -> FieldCorrection:
+    require_accountant(user)
+    req = svc.get_request(s, user, request_id)
+    doc = s.get(Document, document_id)
+    if doc is None or doc.request_id != req.id:
+        raise LookupError("Document not found in this request.")
+    if req.status in ("approved", "rejected"):
+        raise ValueError("This request is closed: reopen it before correcting values.")
+    if field_name not in FIELD_NAMES:
+        raise ValueError("This field cannot be corrected.")
+    new_value, reason = (new_value or "").strip(), (reason or "").strip()
+    if not new_value or len(new_value) > 200:
+        raise ValueError("Enter the corrected value (200 characters at most).")
+    if len(reason) < 5:
+        raise ValueError("Explain the correction (at least 5 characters).")
+    data, _ = _data_of(s, document_id)
+    if data is None:
+        raise ValueError("This document has no extracted invoice data to correct.")
+    check = _normalise(field_name, AIField(value=new_value, page=None, quote=None), {})
+    if not check.valid:
+        raise ValueError("That value is not valid for this field (check the number or date format).")
+    old = data.value(field_name) or ""
+    if old == check.value:
+        raise ValueError("The value is unchanged.")
+    row = FieldCorrection(document_id=document_id, field=field_name, old_value=old, new_value=new_value, reason=reason,
+                          by_id=user.id, by_name=user.name)
+    s.add(row)
+    svc._audit(s, user, "extraction_corrected", f"{doc.original_name}: {field_name} corrected by the accountant (reason {len(reason)} chars)", req)
+    s.flush()
+    verify_request(s, user, req.id)           # re-verify on the corrected figures
+    return row
+
+
+def list_corrections(s: Session, user: User, request_id: int) -> list[FieldCorrection]:
+    require_accountant(user)
+    req = svc.get_request(s, user, request_id)
+    ids = [d.id for d in req.documents]
+    if not ids:
+        return []
+    return list(s.scalars(select(FieldCorrection).where(FieldCorrection.document_id.in_(ids)).order_by(FieldCorrection.id.desc())))

@@ -118,3 +118,14 @@ def test_conflicts_between_documents():
 def test_no_documents_warns_and_status_precedence():
     assert verify_documents([], []).status == "warning"
     assert overall_status([]) == "verified"
+
+
+def test_invoice_addressed_to_another_company_is_flagged():
+    from backend.verification_engine import party_checks
+    d = inv(); d.fields["customer_name"] = FieldResult(value="Autre Société SA", raw="Autre Société SA", page=1, quote="x", grounded=True)
+    assert "party_mismatch" in codes(party_checks("a.pdf", d, "Société Sahara Import SARL"), "warning")
+    d.fields["customer_name"] = FieldResult(value="SOCIETE SAHARA IMPORT S.A.R.L.", raw="x", page=1, quote="x", grounded=True)
+    assert party_checks("a.pdf", d, "Société Sahara Import SARL") == []                 # same company, different spelling
+    sale = inv(supplier_name="Boulangerie El Amel"); sale.direction = "sale"
+    assert "party_mismatch" in codes(party_checks("a.pdf", sale, "Société Sahara Import SARL"), "warning")
+    assert party_checks("a.pdf", inv(), None) == []

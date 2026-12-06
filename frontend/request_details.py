@@ -2,13 +2,19 @@ import json
 
 import streamlit as st
 
+from frontend.i18n import t
+
 from backend import analysis_service as an
 from backend import approval_manager as am
+from backend.accounting_entries import ACCOUNT_LABELS, propose_entry
+from backend.bank_statement import StatementData, is_statement_json
 from backend import mail_intake
 from backend import processing_service as ps
 from backend import reply_service as rs
 from backend import request_service as svc
 from backend.progress import request_progress
+from backend.recommendation import recommend
+from backend.report_pdf import verification_report
 from backend.request_classifier import TYPE_LABELS
 from backend.security import RateLimited
 from database.database import session_scope
@@ -23,7 +29,7 @@ STATUS_TEXT = {"verified": ("Verified", "ok", "Automated checks passed. Still re
                "warning": ("Warning", "warn", "Something needs your review."),
                "error": ("Error", "err", "A validation rule failed."),
                "needs_human_review": ("Needs human review", "rev", "Information is uncertain or extraction is unreliable.")}
-FIELD_LABELS = {"supplier_name": "Supplier", "supplier_id": "Supplier ID", "invoice_number": "Invoice no.",
+FIELD_LABELS = {"supplier_name": "Supplier (issuer)", "supplier_id": "Supplier ID", "customer_name": "Customer (billed to)", "invoice_number": "Invoice no.",
                 "invoice_date": "Invoice date", "due_date": "Due date", "description": "Description",
                 "currency": "Currency", "vat_rate": "VAT rate (%)", "ht": "Total HT", "vat_amount": "VAT amount",
                 "ttc": "Total TTC"}
@@ -58,6 +64,7 @@ def render(user) -> None:
             audit = [(a.created_at, a.actor, a.action, a.detail) for a in svc.recent_audit(s, user, rid)]
             prio = ps.priority_of(s, r)
             steps = request_progress(s, r)
+            rec = recommend(s, r)
     except (PermissionError, LookupError) as e:
         page_header("Request details", eyebrow="Review")
         callout("err", "This request cannot be shown", str(e))
@@ -77,6 +84,7 @@ def render(user) -> None:
         md("".join(docchip(name, f"{size / 1024:.1f} KB · {sha[:8]}") for _, name, _, size, sha in docs))
 
     stepper(steps)
+    callout(rec.tone, f"{t('ACORA suggests')}: {rec.title}", " · ".join(rec.reasons))
     if cref == mail_intake.UNASSIGNED_REF:
         with session_scope() as s:
             options = {f"{c.name} ({c.reference})": c.id for c in svc.list_clients(s, user)
@@ -91,7 +99,7 @@ def render(user) -> None:
                 st.rerun()
             except (ValueError, PermissionError) as e:
                 st.error(str(e))
-    if st.button("Run full ACORA processing", type="primary", key=f"pipe_{rid}", icon=":material/play_arrow:",
+    if st.button(t("Run full ACORA processing"), type="primary", key=f"pipe_{rid}", icon=":material/play_arrow:",
                  help="Understand → read documents → extract data → verify → hand to the accountant"):
         with st.spinner("ACORA is working: understanding, reading, extracting and verifying (can take a minute)..."):
             try:
@@ -105,9 +113,15 @@ def render(user) -> None:
                 st.stop()
         notify.notify("Processing finished: the file is ready for your review.", "success")
         st.rerun()
+    if st.button("Prepare verification report (PDF)", key=f"rep_{rid}", icon=":material/picture_as_pdf:"):
+        with session_scope() as s:
+            st.session_state[f"report_{rid}"] = verification_report(s, user, rid)
+    if f"report_{rid}" in st.session_state:
+        st.download_button(t("Download verification report (PDF)"), st.session_state[f"report_{rid}"], file_name=f"{ref}_verification_report.pdf",
+                           mime="application/pdf", icon=":material/download:", key=f"dl_{rid}")
     _render_analysis(user, rid)
-    tabs = st.tabs(["Verification results", "Extracted data", "Extracted text", "Document preview",
-                    "Client reply", "Accountant approval", "Add documents", "Audit trail"])
+    tabs = st.tabs([t(x) for x in ("Verification results", "Extracted data", "Extracted text", "Document preview",
+                                   "Client reply", "Accountant approval", "Add documents", "Audit trail")])
     with tabs[0]:
         _render_verification(user, rid)
     with tabs[1]:
@@ -144,7 +158,7 @@ def render(user) -> None:
 
 def _render_analysis(user, rid: int) -> None:
     section("ACORA AI understanding", "based on the message and file names")
-    if st.button("Analyze with ACORA AI", key=f"analyze_{rid}", icon=":material/psychology:"):
+    if st.button(t("Analyze with ACORA AI"), key=f"analyze_{rid}", icon=":material/psychology:"):
         with st.spinner("Claude is analysing the request..."):
             try:
                 with session_scope() as s:
@@ -253,17 +267,28 @@ def _render_verification(user, rid: int) -> None:
         md(ledger_table(["This file", "Matches", "Request", "Level", "Signals"], rows))
 
 
+def _render_corrections(user, rid: int) -> None:
+    with session_scope() as s:
+        rows = [(c.created_at, c.by_name, c.field, c.old_value, c.new_value, c.reason) for c in ps.list_corrections(s, user, rid)]
+    if rows:
+        section("Corrections made", "who changed what, and why")
+        md(ledger_table(["When", "Who", "Field", "Before", "After", "Reason"],
+                        [[SafeHtml(f'<span class="mono">{at:%Y-%m-%d %H:%M}</span>'), who.split(" (")[0], FIELD_LABELS.get(f, f), SafeHtml(f'<span class="mono">{esc(o)}</span>'),
+                          SafeHtml(f'<span class="mono">{esc(n)}</span>'), SafeHtml(f'<span dir="auto">{esc(r)}</span>')] for at, who, f, o, n, r in rows]))
+
+
 def _render_extracted_data(user, rid: int) -> None:
     from backend.financial_extractor import InvoiceData
+    _render_corrections(user, rid)
     with session_scope() as s:
         req = svc.get_request(s, user, rid)
         items = []
         for d in req.documents:
             rec = ps.latest_extraction(s, d.id)
-            items.append((d.original_name, None if rec is None else (rec.outcome, rec.error_message, rec.data_json)))
+            items.append((d.id, d.original_name, None if rec is None else (rec.outcome, rec.error_message, rec.data_json)))
     if not items:
         empty_state("No documents", "Nothing to extract from yet.")
-    for name, rec in items:
+    for doc_id, name, rec in items:
         md(f'<div style="margin:1.1rem 0 .5rem;font-weight:600" dir="auto">{icons.svg("file", 16)} {esc(name)}</div>')
         if rec is None:
             md('<div class="small">Not extracted yet.</div>')
@@ -272,7 +297,13 @@ def _render_extracted_data(user, rid: int) -> None:
         if outcome != "ok":
             st.warning(f"Extraction {outcome}: {err}")
             continue
+        if is_statement_json(raw):
+            _render_statement(StatementData.from_json(raw))
+            continue
         data = InvoiceData.from_json(raw)
+        kind_chip = {"purchase": chip("Purchase invoice", "info", dot=False), "sale": chip("Sales invoice", "ok", dot=False)}.get(data.direction, chip("Direction unknown", "neutral", dot=False))
+        md(f'{kind_chip} {chip(data.document_type.replace("_", " "), "outline", dot=False)}'
+           + (f' <span class="small">Category (AI interpretation, not a document fact): <b>{esc(data.category)}</b></span>' if data.category else ""))
         rows, ttc_row = [], None
         for key, label in FIELD_LABELS.items():
             f = data.fields.get(key)
@@ -286,6 +317,8 @@ def _render_extracted_data(user, rid: int) -> None:
             val = f'<span class="mono">{esc(f.value)}</span>' if key in FIGURE_FIELDS else f'<span dir="auto">{esc(f.value)}</span>'
             if f.origin == "rule_based":
                 val += " " + chip("rule reader", "info", dot=False, title="Filled by the independent rule reader")
+            if f.origin == "accountant":
+                val += " " + chip("corrected by you", "rev", dot=False, title="Overwritten by an accountant; the change is recorded")
             rows.append([label, SafeHtml(val), SafeHtml(f'<span class="mono">{f.page}</span>' if f.page else ""),
                          SafeHtml(f'<span class="qt">{esc(f.quote or "")}</span>'), SafeHtml(check)])
         md(ledger_table(["Field", "Value", "Page", "Source quote", "Check"], rows, total_rows={ttc_row} if ttc_row is not None else None))
@@ -294,14 +327,64 @@ def _render_extracted_data(user, rid: int) -> None:
             md(ledger_table(["Description", "Qty", "Unit price", "Total", "Page", "Matches document"],
                             [[SafeHtml(f'<span dir="auto">{esc(l.description)}</span>'), l.quantity, l.unit_price, l.total, str(l.page or ""),
                               SafeHtml(chip("Yes", "ok") if l.grounded else chip("No", "warn"))] for l in data.lines], numeric={1, 2, 3}))
+        with st.expander("Correct a value", icon=":material/edit:"):
+            st.caption("Fix a wrong or missing value. The change (before, after, who, why) is recorded and the file is verified again.")
+            with st.form(f"correct_{doc_id}"):
+                fkey = st.selectbox("Field", list(FIELD_LABELS), format_func=lambda k: FIELD_LABELS[k], key=f"cf_{doc_id}")
+                newv = st.text_input("Corrected value", key=f"cv_{doc_id}")
+                why = st.text_input("Reason for the correction", key=f"cr_{doc_id}")
+                if st.form_submit_button(t("Save correction"), icon=":material/save:"):
+                    try:
+                        with session_scope() as s:
+                            ps.correct_field(s, user, rid, doc_id, fkey, newv, why)
+                        notify.notify("Correction recorded and the file verified again.", "success")
+                        st.rerun()
+                    except (ValueError, LookupError, PermissionError) as e:
+                        st.error(str(e))
+        entry = propose_entry(data)
+        if entry is not None:
+            section("Proposed accounting entry", "draft: nothing is posted")
+            md(f'<div class="small" style="margin-bottom:.4rem">Journal <b>{esc(entry.journal)}</b> · <span class="mono">{esc(entry.date or "no date")}</span> · '
+               f'piece <span class="mono">{esc(entry.piece or "-")}</span></div>'
+               + ledger_table(["Account", "Label", "Debit", "Credit"],
+                              [[SafeHtml(f'<span class="mono">{esc(l.account)}</span>'), f"{ACCOUNT_LABELS.get(l.account, '')} · {l.label}",
+                                format(l.debit, "f") if l.debit else "", format(l.credit, "f") if l.credit else ""] for l in entry.lines]
+                              + [["", "Total", format(entry.total_debit, "f"), format(entry.total_credit, "f")]], numeric={2, 3},
+                              total_rows={len(entry.lines)}))
+            for note in entry.notes:
+                callout("warn" if not entry.balanced else "info", "Check before posting", note)
         if data.interpretation_notes:
             st.info(f"AI interpretation (not a document fact): {data.interpretation_notes}")
+
+
+STATEMENT_LABELS = {"bank_name": "Bank", "account_holder": "Account holder", "account_number": "Account number", "period_start": "Period start",
+                    "period_end": "Period end", "opening_balance": "Opening balance", "closing_balance": "Closing balance", "currency": "Currency"}
+
+
+def _render_statement(st_: StatementData) -> None:
+    md('<div class="small" style="margin-bottom:.4rem">Bank statement (relevé bancaire). Account numbers were masked before the AI read the text.</div>')
+    rows, closing_row = [], None
+    for key, label in STATEMENT_LABELS.items():
+        f = st_.fields.get(key)
+        if key == "closing_balance":
+            closing_row = len(rows)
+        if f is None or not f.value:
+            rows.append([label, SafeHtml('<span class="missing">— missing —</span>'), "", "", ""])
+            continue
+        check = chip("Matches document", "ok") if f.grounded and f.valid else chip("Not found in text", "warn")
+        rows.append([label, SafeHtml(f'<span class="mono">{esc(f.value)}</span>'), SafeHtml(f'<span class="mono">{f.page}</span>' if f.page else ""),
+                     SafeHtml(f'<span class="qt">{esc(f.quote or "")}</span>'), SafeHtml(check)])
+    md(ledger_table(["Field", "Value", "Page", "Source quote", "Check"], rows, total_rows={closing_row} if closing_row is not None else None))
+    md('<div class="small" style="margin:1rem 0 .4rem">Transactions (negative = money out)</div>')
+    md(ledger_table(["Date", "Label", "Amount", "Page", "Matches document"],
+                    [[SafeHtml(f'<span class="mono">{esc(t.date or "")}</span>'), SafeHtml(f'<span dir="auto">{esc(t.label)}</span>'), t.amount, str(t.page or ""),
+                      SafeHtml(chip("Yes", "ok") if t.grounded else chip("No", "warn"))] for t in st_.txns], numeric={2}, empty="No transaction found."))
 
 
 def _render_reply(user, rid: int, sender: str) -> None:
     md('<div class="small" style="margin-bottom:.6rem">A draft only. Nothing is sent to the client without the accountant\'s approval.</div>')
     c1, _ = st.columns([1, 3])
-    if c1.button("Regenerate", key=f"regen_{rid}", help="Write a new draft from the current facts", icon=":material/refresh:"):
+    if c1.button(t("Regenerate"), key=f"regen_{rid}", help="Write a new draft from the current facts", icon=":material/refresh:"):
         with st.spinner("Drafting..."):
             try:
                 with session_scope() as s:
@@ -331,7 +414,7 @@ def _render_reply(user, rid: int, sender: str) -> None:
     with st.form(f"reply_form_{rid}_{did}"):
         new_subject = st.text_input("Subject", subject)
         new_body = st.text_area("Message", body, height=260)
-        if st.form_submit_button("Save changes", icon=":material/save:"):
+        if st.form_submit_button(t("Save changes"), icon=":material/save:"):
             try:
                 with session_scope() as s:
                     rs.edit_draft(s, user, rid, new_subject, new_body)
@@ -356,7 +439,7 @@ def _render_send(user, rid: int, did: int, subject: str, body: str) -> None:
                    "the configured SMTP server once you approve.")
     with st.form(f"send_form_{rid}_{did}"):
         ok = st.checkbox("I read this message and approve sending it to the client")
-        if st.form_submit_button("Approve & send", type="primary", icon=":material/send:"):
+        if st.form_submit_button(t("Approve & send"), type="primary", icon=":material/send:"):
             try:
                 with session_scope() as s:
                     am.approve_and_send_reply(s, user, rid, did, shown_fp, reviewed=ok)
@@ -390,7 +473,7 @@ def _render_approval(user, rid: int) -> None:
         return
     md('<div class="small" style="margin-bottom:.6rem">ACORA only prepares the file. You decide. Every decision is recorded and cannot be edited.</div>')
     if state.verification_status:
-        t, k, _ = STATUS_TEXT[state.verification_status]
+        _title, _kind, _ = STATUS_TEXT[state.verification_status]
         md(f'<div style="margin:.2rem 0 .8rem"><span class="small">Verification</span> {verification_badge(state.verification_status)} '
            f'<span class="small"><span class="mono">{state.errors}</span> error(s) · <span class="mono">{state.warnings}</span> warning(s)</span></div>')
     if state.closed:
@@ -398,7 +481,7 @@ def _render_approval(user, rid: int) -> None:
         md(f'<div style="margin:.6rem 0 1.2rem">{stamp(word, kind)}</div><div class="small" style="margin-bottom:.6rem">{esc(state.blockers[0])}</div>')
         with st.form(f"reopen_{rid}"):
             why = st.text_area("Why are you reopening this decision?", height=80)
-            if st.form_submit_button("Reopen for review", icon=":material/undo:"):
+            if st.form_submit_button(t("Reopen for review"), icon=":material/undo:"):
                 try:
                     with session_scope() as s:
                         am.reopen(s, user, rid, why)
@@ -419,11 +502,11 @@ def _render_approval(user, rid: int) -> None:
             comment = st.text_area("Comment / reason (required to reject, send back, or override)", height=90)
             c1, c2, c3 = st.columns(3)
             choice = None
-            if c1.form_submit_button("Approve", type="primary", icon=":material/check:", width="stretch"):
+            if c1.form_submit_button(t("Approve"), type="primary", icon=":material/check:", width="stretch"):
                 choice = "approve"
-            if c2.form_submit_button("Send back for correction", icon=":material/undo:", width="stretch"):
+            if c2.form_submit_button(t("Send back for correction"), icon=":material/undo:", width="stretch"):
                 choice = "request_correction"
-            if c3.form_submit_button("Reject", icon=":material/block:", width="stretch"):
+            if c3.form_submit_button(t("Reject"), icon=":material/block:", width="stretch"):
                 choice = "reject"
             if choice:
                 try:
@@ -446,7 +529,7 @@ def _render_approval(user, rid: int) -> None:
                f'<div dir="auto">{esc(text)}</div></div>' for at, who, text in comments))
     with st.form(f"comment_{rid}", clear_on_submit=True):
         text = st.text_area("Add a comment (visible to your firm only)", height=70)
-        if st.form_submit_button("Add comment", icon=":material/add_comment:"):
+        if st.form_submit_button(t("Add comment"), icon=":material/add_comment:"):
             try:
                 with session_scope() as s:
                     am.add_comment(s, user, rid, text)

@@ -37,7 +37,9 @@ def analyze_request(s: Session, user: User, request_id: int,
         req.request_type = TYPE_LABELS[a.request_type]
         if req.status == "received":
             req.status = "processing"  # pending document analysis
-        detail = f"type={a.request_type} confidence={a.confidence:.2f} review={review}"
+        from utils.anonymize import mask_text, summary as mask_summary
+        detail = (f"type={a.request_type} confidence={a.confidence:.2f} review={review}; masked before AI: "
+                  f"{mask_summary(mask_text(req.subject + chr(10) + req.description).counts)}")
         action = "ai_analysis"
     except AnalysisFailure as f:
         # AI unavailable/invalid: keep the file moving with a clearly-flagged keyword guess (retried next run)

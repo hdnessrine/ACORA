@@ -47,7 +47,7 @@ def request_progress(s: Session, req: Request) -> list[Step]:
             steps.append(Step("extracted", "Extracted", "todo"))
         elif any(e.outcome != "ok" for e in exts):
             steps.append(Step("extracted", "Extracted", "attention", "extraction failed"))
-        elif any('"rule_based_fallback"' in e.data_json for e in exts):
+        elif any('"rule_based_fallback"' in e.data_json for e in exts if e.outcome == "ok"):
             steps.append(Step("extracted", "Extracted", "attention", "rule-based fallback"))
         else:
             steps.append(Step("extracted", "Extracted", "done"))

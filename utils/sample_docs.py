@@ -140,3 +140,26 @@ def make_arabic_invoice_custom(supplier: str, number: str, date_dmy: str, ht: fl
     data = doc.tobytes()
     doc.close()
     return data
+
+
+def make_bank_statement_pdf(holder: str, bank: str, iban: str, period: tuple[str, str], opening: float,
+                            txns: list[tuple[str, str, float]], closing_override: float | None = None, currency: str = "TND") -> bytes:
+    """Fictitious bank statement. txns: (date YYYY-MM-DD, label, signed amount). Closing balance is computed unless overridden."""
+    closing = closing_override if closing_override is not None else round(opening + sum(a for _, _, a in txns), 3)
+    doc = fitz.open()
+    page = doc.new_page()
+    y = 60
+    page.insert_text((50, y), f"RELEVE DE COMPTE - {bank}", fontsize=16)
+    for line in (f"Titulaire : {holder}", f"IBAN : {iban}", f"Periode : du {period[0]} au {period[1]}", f"Solde initial : {opening:.3f} {currency}"):
+        y += 22
+        page.insert_text((50, y), line, fontsize=11)
+    y += 30
+    page.insert_text((50, y), "Date        Libelle                          Debit / Credit", fontsize=10, fontname="cour")
+    for d, label, amount in txns:
+        y += 16
+        page.insert_text((50, y), f"{d}  {label[:30]:<30} {amount:>12.3f}", fontsize=10, fontname="cour")
+    y += 30
+    page.insert_text((50, y), f"Solde final : {closing:.3f} {currency}", fontsize=12)
+    data = doc.tobytes()
+    doc.close()
+    return data

@@ -141,3 +141,21 @@ def test_numbers_returned_as_json_numbers_are_accepted_not_rejected():
     assert d.method == "ai" and d.value("vat_rate") == "19" and d.value("ht") == "375.000"
     assert d.lines[0].quantity == "10" and d.lines[0].unit_price == "18.5" and d.lines[0].total == "185"
     assert d.fields["ht"].grounded and d.fields["vat_rate"].value == "19"
+
+
+def test_customer_direction_and_category_are_extracted_and_labelled_as_interpretation():
+    obj = {**GOOD, "customer_name": f("Société Sahara Import SARL", "Société Sahara Import SARL"), "direction": "purchase", "category": "Office supplies"}
+    page = PAGE + "\nSociété Sahara Import SARL"
+    seen = {}
+    d = extract_invoice([(1, page)], llm=lambda p, s: (seen.update(p=p), json.dumps(obj))[1], client_name="Société Sahara Import SARL")
+    assert d.value("customer_name") == "Société Sahara Import SARL" and d.fields["customer_name"].grounded
+    assert d.direction == "purchase" and d.category == "Office supplies"
+    assert "<client>Société Sahara Import SARL</client>" in seen["p"]
+    assert InvoiceData.from_json(d.to_json()).direction == "purchase"
+
+
+def test_unknown_direction_is_the_default_and_an_invented_one_is_rejected():
+    assert run(GOOD).direction == "unknown"
+    with pytest.raises(ExtractionFailure) as e:
+        run({**GOOD, "direction": "gift"})
+    assert e.value.kind == "invalid_response"

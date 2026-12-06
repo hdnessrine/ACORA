@@ -1,7 +1,7 @@
 """SQLAlchemy models. Hour 2 subset; verification/approval tables are added in Hour 8."""
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, String, Text, TypeDecorator, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 STATUSES = ["received", "processing", "pending_review", "approved", "rejected", "requires_correction"]
@@ -17,6 +17,20 @@ STATUS_LABELS = {
 
 class Base(DeclarativeBase):
     pass
+
+
+class EncryptedText(TypeDecorator):
+    """Text stored encrypted (Fernet) and decrypted on read; legacy plaintext rows still load. See utils/crypto.py."""
+    impl = Text
+    cache_ok = True
+
+    def process_bind_param(self, value, dialect):
+        from utils.crypto import encrypt_text
+        return encrypt_text(value)
+
+    def process_result_value(self, value, dialect):
+        from utils.crypto import decrypt_text
+        return decrypt_text(value)
 
 
 class Firm(Base):
@@ -59,7 +73,7 @@ class Request(Base):
     sender: Mapped[str] = mapped_column(String(200), default="")
     message_id: Mapped[str | None] = mapped_column(String(255), index=True, nullable=True)   # email Message-ID (dedupe)
     subject: Mapped[str] = mapped_column(String(200), default="")
-    description: Mapped[str] = mapped_column(Text, default="")
+    description: Mapped[str] = mapped_column(EncryptedText, default="")
     request_type: Mapped[str] = mapped_column(String(40), default="Unclassified")  # set by AI in Hour 3
     status: Mapped[str] = mapped_column(String(30), default="received", index=True)
     submitted_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
@@ -136,7 +150,7 @@ class DocumentPage(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     read_id: Mapped[int] = mapped_column(ForeignKey("document_reads.id"), index=True)
     page_number: Mapped[int] = mapped_column(Integer)  # 1-based: the source page reference
-    text: Mapped[str] = mapped_column(Text, default="")
+    text: Mapped[str] = mapped_column(EncryptedText, default="")
     method: Mapped[str] = mapped_column(String(30))
     quality: Mapped[float] = mapped_column(default=0.0)
 
@@ -147,7 +161,7 @@ class ExtractionRecord(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     document_id: Mapped[int] = mapped_column(ForeignKey("documents.id"), index=True)
     outcome: Mapped[str] = mapped_column(String(20))  # ok | invalid_response | error | skipped
-    data_json: Mapped[str] = mapped_column(Text, default="{}")
+    data_json: Mapped[str] = mapped_column(EncryptedText, default="{}")
     error_message: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
@@ -172,7 +186,7 @@ class ReplyDraft(Base):
     kind: Mapped[str] = mapped_column(String(30))  # missing_documents | correction_needed | acknowledgement
     language: Mapped[str] = mapped_column(String(10), default="fr")
     subject: Mapped[str] = mapped_column(String(200), default="")
-    body: Mapped[str] = mapped_column(Text, default="")
+    body: Mapped[str] = mapped_column(EncryptedText, default="")
     source: Mapped[str] = mapped_column(String(20), default="template")  # ai | template | edited
     facts_hash: Mapped[str] = mapped_column(String(64), default="")
     status: Mapped[str] = mapped_column(String(20), default="draft")  # draft | superseded
@@ -206,7 +220,7 @@ class RequestComment(Base):
     request_id: Mapped[int] = mapped_column(ForeignKey("requests.id"), index=True)
     author_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     author_name: Mapped[str] = mapped_column(String(120))
-    text: Mapped[str] = mapped_column(Text)
+    text: Mapped[str] = mapped_column(EncryptedText)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
 
@@ -218,7 +232,7 @@ class OutboxMessage(Base):
     draft_id: Mapped[int] = mapped_column(ForeignKey("reply_drafts.id"), unique=True)  # one send per draft
     to_address: Mapped[str] = mapped_column(String(200))
     subject: Mapped[str] = mapped_column(String(200))
-    body: Mapped[str] = mapped_column(Text)
+    body: Mapped[str] = mapped_column(EncryptedText)
     status: Mapped[str] = mapped_column(String(20))  # sent_simulated | sent
     external_id: Mapped[str] = mapped_column(String(80), default="")
     approved_by_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
@@ -230,3 +244,17 @@ class SchemaInfo(Base):
     __tablename__ = "schema_info"
     key: Mapped[str] = mapped_column(String(40), primary_key=True)
     value: Mapped[str] = mapped_column(String(40))
+
+
+class FieldCorrection(Base):
+    """A value corrected by an accountant: the record of 'modifications made' (who, when, why, before, after)."""
+    __tablename__ = "field_corrections"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    document_id: Mapped[int] = mapped_column(ForeignKey("documents.id"), index=True)
+    field: Mapped[str] = mapped_column(String(40))
+    old_value: Mapped[str] = mapped_column(EncryptedText, default="")
+    new_value: Mapped[str] = mapped_column(EncryptedText, default="")
+    reason: Mapped[str] = mapped_column(EncryptedText, default="")
+    by_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    by_name: Mapped[str] = mapped_column(String(120))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)

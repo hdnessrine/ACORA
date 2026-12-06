@@ -32,6 +32,8 @@ class DocInput:
     read_status: str                    # ok | needs_review | failed
     data: InvoiceData | None            # None when extraction failed/skipped
     extraction_error: str = ""
+    client_name: str | None = None      # the accounting client this request belongs to
+    statement: object | None = None     # StatementData when the document is a bank statement
 
 
 @dataclass
@@ -164,6 +166,8 @@ def reliability_checks(doc: str, read_status: str, d: InvoiceData | None, extrac
         out.append(Check("rule_based_fallback", WARNING, "The AI was unavailable: values were read by fixed rules only. Check every field.", doc))
     if d.rule_mismatches:
         out.append(Check("ai_rule_mismatch", WARNING, "The AI and the independent rule reader disagree on: " + ", ".join(d.rule_mismatches) + ". Check the document.", doc, list(d.rule_mismatches)))
+    if d.corrected:
+        out.append(Check("accountant_correction", INFO, "Values corrected by the accountant (and re-verified): " + ", ".join(d.corrected) + ".", doc, list(d.corrected)))
     if d.rule_filled:
         out.append(Check("rule_filled", INFO, "Filled by the rule reader (the AI had left them empty): " + ", ".join(d.rule_filled) + ".", doc, list(d.rule_filled)))
     if d.document_type in ("other", "bank_statement"):
@@ -175,7 +179,25 @@ def reliability_checks(doc: str, read_status: str, d: InvoiceData | None, extrac
 
 RELIABILITY_CODES = {"read_unreliable", "read_failed", "extraction_unavailable", "ungrounded_fields",
                      "invalid_values", "prompt_injection", "not_an_invoice", "rule_based_fallback", "ai_rule_mismatch",
-                     "not_an_invoice_type"}
+                     "not_an_invoice_type", "statement_ungrounded"}
+
+
+def same_entity(a: str | None, b: str | None) -> bool:
+    x, y = norm_supplier(a), norm_supplier(b)
+    return bool(x and y and (x == y or (min(len(x), len(y)) >= 5 and (x in y or y in x))))
+
+
+def party_checks(doc: str, d: InvoiceData, client_name: str | None) -> list[Check]:
+    """Is this document really about OUR client? (purchase: client = buyer; sale: client = issuer)"""
+    out = []
+    if not client_name or d.document_type not in ("invoice", "credit_note", "receipt"):
+        return out
+    cust, sup = d.value("customer_name"), d.value("supplier_name")
+    if d.direction == "sale" and sup and not same_entity(sup, client_name):
+        out.append(Check("party_mismatch", WARNING, f"Marked as a sale, but the issuer '{sup}' is not the client '{client_name}'.", doc, ["supplier_name"]))
+    elif d.direction in ("purchase", "unknown") and cust and not same_entity(cust, client_name):
+        out.append(Check("party_mismatch", WARNING, f"The invoice is addressed to '{cust}', not to the client '{client_name}': check it belongs to this file.", doc, ["customer_name"]))
+    return out
 
 
 def cross_document_checks(docs: list[DocInput]) -> list[Check]:
@@ -203,15 +225,30 @@ def cross_document_checks(docs: list[DocInput]) -> list[Check]:
     return out
 
 
-def verify_documents(docs: list[DocInput], others: list[DocFacts], today: date | None = None) -> Report:
+def verify_documents(docs: list[DocInput], others: list[DocFacts], today: date | None = None, invoice_pool: list | None = None) -> Report:
     checks: list[Check] = []
     dups: dict[str, list[DuplicateMatch]] = {}
     for x in docs:
+        if x.statement is not None:       # bank statement: its own rules, no invoice arithmetic
+            from backend.bank_statement import match_transactions, statement_checks
+            if x.read_status == "failed":
+                checks.append(Check("read_failed", ERROR, "The document could not be read.", x.name))
+            elif x.read_status == "needs_review":
+                checks.append(Check("read_unreliable", WARNING, "Text extraction was unreliable: a human must check this document.", x.name))
+            checks += statement_checks(x.name, x.statement, _tol())
+            checks += match_transactions(x.name, x.statement, invoice_pool or [])
+            matches = find_duplicates(x.facts, [y.facts for y in docs if y is not x] + others)
+            for m in matches:
+                dups.setdefault(x.name, []).append(m)
+                checks.append(Check(f"duplicate_{m.level}", ERROR if m.level == "exact_file" else WARNING,
+                                    f"{'Identical file' if m.level == 'exact_file' else 'Possible duplicate'} of '{m.other_file_name}' ({m.other_request_ref}).", x.name))
+            continue
         checks += reliability_checks(x.name, x.read_status, x.data, x.extraction_error)
         if x.data is not None:
             checks += arithmetic_checks(x.name, x.data)
             checks += missing_info_checks(x.name, x.data)
             checks += date_checks(x.name, x.data, today)
+            checks += party_checks(x.name, x.data, x.client_name)
         peers = [y.facts for y in docs if y is not x]
         for o, kind in identity_conflicts(x.facts, peers + others):
             checks.append(Check("supplier_identity_conflict", WARNING,

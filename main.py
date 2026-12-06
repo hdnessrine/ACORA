@@ -5,20 +5,23 @@ from pathlib import Path
 
 import streamlit as st
 
+from frontend.i18n import LANGS, t
+
 from backend import auth
 from backend.ai_engine import check_connection
 from database.database import init_db, session_scope
 from database.models import User
-from frontend import audit_log, dashboard, inbox, notify, request_details
+from frontend import assistant, audit_log, clients, dashboard, inbox, notify, reports, request_details
 from frontend.components import brand_lockup, esc, inject_css, legend, md, user_card
 from frontend.icons import LOGO_MARK_LIGHT, svg
 
+st.session_state["lang"] = LANGS.get(st.session_state.get("lang_choice", "English"), "en")   # before any translated text
 st.set_page_config(page_title="ACORA · Accounting document verification", page_icon=str(Path(__file__).parent / "frontend" / "assets" / "favicon.png"),
                    layout="wide", initial_sidebar_state="expanded")
 inject_css()
 init_db()
 
-PAGES = ["Dashboard", "Inbox", "Request details", "Audit log"]
+PAGES = ["Dashboard", "Inbox", "Client files", "Request details", "Audit log", "Reports", "Assistant"]
 SESSION_SECONDS = int(float(os.getenv("ACORA_SESSION_MINUTES", "60")) * 60)
 DEMO_MODE = os.getenv("ACORA_DEMO_MODE", "true").lower() == "true"
 st.session_state.setdefault("nav", "Dashboard")
@@ -56,7 +59,7 @@ def login_page() -> None:
         with st.form("login"):
             username = st.text_input("Username", autocomplete="username")
             password = st.text_input("Password", type="password", autocomplete="current-password")
-            if st.form_submit_button("Sign in", type="primary", icon=":material/login:", width="stretch"):
+            if st.form_submit_button(t("Sign in"), type="primary", icon=":material/login:", width="stretch"):
                 try:
                     with session_scope() as s:
                         user = auth.authenticate(s, username, password)
@@ -93,7 +96,8 @@ with session_scope() as s:
 with st.sidebar:
     md(brand_lockup())
     md(user_card(*display))
-    st.radio("Navigation", PAGES, key="nav", label_visibility="collapsed")
+    st.radio("Navigation", PAGES, key="nav", label_visibility="collapsed", format_func=t)
+    st.selectbox(t("Language"), list(LANGS), key="lang_choice")
     md('<div style="height:1rem"></div>')
     with st.popover("Legend", icon=":material/help:", width="stretch"):
         legend()
@@ -109,11 +113,11 @@ with st.sidebar:
                     st.rerun()
                 except auth.AuthError as e:
                     st.error(str(e))
-    if st.button("Test Claude connection", icon=":material/bolt:", width="stretch"):
+    if st.button(t("Test Claude connection"), icon=":material/bolt:", width="stretch"):
         with st.spinner("Contacting Claude..."):
             r = check_connection()
         (st.success if r.ok else st.error)(r.message)
-    if st.button("Log out", icon=":material/logout:", width="stretch"):
+    if st.button(t("Log out"), icon=":material/logout:", width="stretch"):
         logout()
         st.rerun()
     md('<div class="small" style="margin-top:1.2rem">Fictitious data only<br>Appearance: ⋮ menu → Settings → Theme</div>')
@@ -127,5 +131,5 @@ with session_scope() as s:
         st.session_state["_uid"] = uid
         st.session_state.pop("selected_request", None)
     page = st.session_state["nav"]
-    {"Dashboard": dashboard.render, "Inbox": inbox.render, "Request details": request_details.render,
-     "Audit log": audit_log.render}[page](user)
+    {"Dashboard": dashboard.render, "Inbox": inbox.render, "Client files": clients.render, "Request details": request_details.render,
+     "Audit log": audit_log.render, "Reports": reports.render, "Assistant": assistant.render}[page](user)

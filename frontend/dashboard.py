@@ -2,6 +2,8 @@ from datetime import datetime
 
 import streamlit as st
 
+from frontend.i18n import t
+
 from backend import processing_service as ps
 from backend import request_service as svc
 from database.database import session_scope
@@ -14,7 +16,7 @@ from frontend.components import (SafeHtml, chip, empty_state, esc, ledger_table,
 def _greeting(name: str) -> str:
     h = datetime.now().hour
     part = "Good morning" if h < 12 else ("Good afternoon" if h < 18 else "Good evening")
-    return f"{part}, {name.split()[0]}"
+    return f"{t(part)}, {name.split()[0]}"
 
 
 def render(user) -> None:
@@ -50,7 +52,7 @@ def render(user) -> None:
                     md(f'<div class="pri-{prio}"></div><div class="rc"><div class="meta"><span class="ref mono">{esc(ref)}</span></div>'
                        f'<div class="subj">{esc(subject or "(no subject)")}</div><div class="meta">{esc(client)}</div>'
                        f'{priority_badge(prio, why)} {status_badge(status)}<div class="why" style="margin-top:.4rem">{esc(why)}</div></div>')
-                    st.button("Open", key=f"qopen_{rid}", on_click=nav.open_request, args=(rid,), icon=":material/arrow_forward:")
+                    st.button(t("Open"), key=f"qopen_{rid}", on_click=nav.open_request, args=(rid,), icon=":material/arrow_forward:")
         if imp["documents"]:
             section("Agent time", "measured, with an assumed manual baseline")
             md(f'<div class="panel rise"><div style="display:flex;gap:2.6rem;flex-wrap:wrap;align-items:flex-end">'
