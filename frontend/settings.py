@@ -22,11 +22,18 @@ def render(user) -> None:
     tab_a, tab_e, tab_s, tab_i = st.tabs([t("Account and display"), t("AI engine"), t("Security"), t("Integrations")])
     with tab_a:
         section("Language")
-        st.selectbox(t("Interface language"), list(LANGS), key="lang_choice")
+        names = list(LANGS)
+        curl = st.session_state.get("lang_choice", "English")
+        st.selectbox(t("Interface language"), names, index=names.index(curl), key=f"lang_settings_{curl}",
+                     on_change=lambda c=curl: st.session_state.update(lang_choice=st.session_state[f"lang_settings_{c}"]))
         st.caption("Documents, replies and the assistant already work in French, Arabic and English. Interface translations need a native review.")
         section("Appearance")
-        md('<div class="panel inset">Light "Sunlit Sand" or dark "Plum Night": open the <b>⋮</b> menu (top right) → <b>Settings</b> → <b>Theme</b>. '
-           'The default follows your computer.</div>')
+        cur = st.session_state.get("theme_choice") or "auto"
+        pick = st.radio("Theme", ["auto", "light", "dark"], index=["auto", "light", "dark"].index(cur), horizontal=True, key=f"theme_radio_{cur}",
+                        format_func=lambda x: {"auto": t("Follow my computer"), "light": t("Light (Sunlit Sand)"), "dark": t("Dark (Plum Night)")}[x])
+        if pick != cur:
+            st.session_state["theme_choice"] = None if pick == "auto" else pick
+            st.rerun()
         section("Password")
         with st.form("chgpw", clear_on_submit=True):
             old = st.text_input("Current password", type="password")

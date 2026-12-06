@@ -60,6 +60,10 @@ TR: dict[str, tuple[str, str]] = {  # English: (French, Arabic)
 }
 
 
+from frontend.i18n_more import MORE  # noqa: E402
+TR.update({k: v for k, v in MORE.items() if k not in TR})
+
+
 def lang() -> str:
     return st.session_state.get("lang", "en")
 
@@ -72,4 +76,60 @@ def t(text: str) -> str:
 
 
 def direction_css() -> str:
-    return '<style>[data-testid="stMain"],[data-testid="stSidebar"]{direction:rtl}[data-testid="stMain"] .ph,[data-testid="stMain"] .sec{text-align:right}</style>' if lang() == "ar" else ""
+    """Arabic reads right to left: the whole page, the sidebar included, is mirrored (sidebar on the right)."""
+    if lang() != "ar":
+        return ""
+    return """<style>
+[data-testid="stAppViewContainer"] { flex-direction: row-reverse; }
+[data-testid="stMain"], [data-testid="stSidebar"], [data-testid="stSidebarContent"] { direction: rtl; }
+[data-testid="stSidebar"] { border-right: 0 !important; border-left: 1px solid var(--rule); }
+[data-testid="stMain"] .ph, [data-testid="stMain"] .sec, [data-testid="stMain"] p, [data-testid="stMain"] label { text-align: right; }
+[data-testid="stSidebar"] [data-testid="stRadioOption"][data-selected="true"]::after { left: auto; right: -10px; }
+[data-testid="stSidebar"] [data-testid="stRadioOption"]:hover { transform: translateX(-3px); }
+.mono, .lt td.num, .lt th.num, [data-testid="stMain"] input { direction: ltr; unicode-bidi: plaintext; }
+.lt th, .lt td { text-align: right; } .lt td.num, .lt th.num { text-align: left; }
+</style>"""
+
+
+_WRAPPED = False
+_TEXT_FUNCS = ("button", "text_input", "text_area", "selectbox", "checkbox", "toggle", "date_input", "number_input", "caption", "info", "warning", "error",
+               "success", "expander", "form_submit_button", "download_button", "chat_input", "popover", "spinner", "toast", "file_uploader", "multiselect", "radio",
+               "subheader", "header", "title")
+
+
+def _wrap(fn):
+    def inner(*args, **kwargs):
+        if lang() != "en":
+            if args and isinstance(args[0], str):
+                args = (t(args[0]),) + args[1:]
+            for k in ("label", "help", "placeholder", "body"):
+                if isinstance(kwargs.get(k), str):
+                    kwargs[k] = t(kwargs[k])
+        return fn(*args, **kwargs)
+    inner.__wrapped__ = fn
+    return inner
+
+
+def t_html(markup: str) -> str:
+    """Translate the plain-text nodes of an HTML snippet (exact dictionary matches only), so labels written inside markup follow the language."""
+    if lang() == "en" or not isinstance(markup, str):
+        return markup
+    if "<" not in markup:
+        return t(markup.strip()) if markup.strip() in TR else markup
+    import re
+    return re.sub(r">([^<>]+)<", lambda m: ">" + (m.group(1).replace(m.group(1).strip(), t(m.group(1).strip())) if m.group(1).strip() in TR else m.group(1)) + "<", markup)
+
+
+def install() -> None:
+    """Translate widget labels, captions and messages everywhere without touching each call site (exact-match only: user data is never changed)."""
+    global _WRAPPED
+    if _WRAPPED:
+        return
+    _WRAPPED = True
+    for name in _TEXT_FUNCS:
+        if hasattr(st, name):
+            setattr(st, name, _wrap(getattr(st, name)))
+    real_md = st.markdown
+    st.markdown = lambda body, *a, **k: real_md(t_html(body), *a, **k)
+    real_tabs = st.tabs
+    st.tabs = lambda labels, *a, **k: real_tabs([t(x) if isinstance(x, str) else x for x in labels], *a, **k)

@@ -30,11 +30,38 @@ NAV_COLORS = ["teal", "sky", "sun", "coral", "plum", "leaf", "rose", "sun"]   # 
 NAV_ICONS = ["dashboard", "inbox", "folder", "file", "audit", "chart", "chat", "gear"]   # one per page, in PAGES order
 
 
-def theme_mode() -> str:
+def os_mode() -> str:
     try:
         return "dark" if st.context.theme.type == "dark" else "light"
     except Exception:  # noqa: BLE001  bare mode / old runtime
         return "light"
+
+
+def theme_mode() -> str:
+    """The accountant's own choice (sidebar button) wins over the operating system's."""
+    return st.session_state.get("theme_choice") or os_mode()
+
+
+FORCED_CSS = """
+/* the choice differs from the OS theme: repaint Streamlit's own widgets with our tokens */
+.stApp, [data-testid="stHeader"], [data-testid="stAppViewContainer"], [data-testid="stMain"] { background-color: var(--bg) !important; color: var(--ink) !important; }
+.stApp p, .stApp label, .stApp li, .stApp span, .stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp small, .stApp div[data-testid="stMarkdownContainer"],
+.stApp [data-testid="stWidgetLabel"] p, .stApp [data-testid="stCaptionContainer"] { color: var(--ink); }
+[data-testid="stSidebar"] { background: var(--side) !important; } [data-testid="stSidebar"] * { color: var(--sideink); }
+[data-baseweb="input"], [data-baseweb="input"] input, [data-baseweb="textarea"], [data-baseweb="textarea"] textarea, [data-baseweb="select"] > div,
+[data-testid="stChatInput"], [data-testid="stChatInput"] textarea, [data-testid="stDateInput"] input { background-color: var(--surface) !important; color: var(--ink) !important; }
+[data-baseweb="popover"] > div, [data-baseweb="menu"], [data-baseweb="calendar"], [data-baseweb="select"] ul { background-color: var(--surface) !important; color: var(--ink) !important; }
+[data-baseweb="menu"] li, [data-baseweb="select"] li { color: var(--ink) !important; }
+[data-testid="stExpander"], [data-testid="stForm"], [data-testid="stMetric"], [data-testid="stAlert"] { background-color: var(--surface) !important; border-color: var(--rule) !important; }
+[data-testid="stExpander"] summary, [data-testid="stExpander"] summary * { color: var(--ink) !important; }
+button[data-baseweb="tab"] { color: var(--ink2) !important; } button[data-baseweb="tab"][aria-selected="true"] { color: var(--coral) !important; }
+button[data-testid^="stBaseButton-secondary"] { background: var(--surface); } button[data-testid^="stBaseButton-secondary"], button[data-testid^="stBaseButton-secondary"] * { color: var(--ink) !important; }
+button[data-testid^="stBaseButton-primary"], button[data-testid^="stBaseButton-primary"] * { color: var(--onbrand) !important; }
+[data-testid="stSelectbox"] *, [data-baseweb="select"] *, [data-baseweb="select"] input { color: var(--ink) !important; -webkit-text-fill-color: var(--ink); }
+[data-testid="stSidebar"] [data-testid="stSelectbox"] div, [data-testid="stSidebar"] button[data-testid="stPopoverButton"] { background-color: var(--inset) !important; color: var(--ink) !important; }
+[data-testid="stChatMessage"] { background-color: var(--surface) !important; }
+[data-testid="stToast"] { background-color: var(--surface) !important; color: var(--ink) !important; }
+"""
 
 
 def _vars(mode: str) -> str:
@@ -384,4 +411,5 @@ button[data-baseweb="tab"][aria-selected="true"] { color: var(--coral); backgrou
 def inject_css() -> None:
     mode = theme_mode()
     from frontend.i18n import direction_css
-    st.markdown(f"<style>{_vars(mode)}{BASE_CSS}{ALIVE_CSS}{_nav_icon_css()}</style>{direction_css()}", unsafe_allow_html=True)
+    forced = FORCED_CSS if mode != os_mode() else ""
+    st.markdown(f"<style>{_vars(mode)}{BASE_CSS}{ALIVE_CSS}{_nav_icon_css()}{forced}</style>{direction_css()}", unsafe_allow_html=True)

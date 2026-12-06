@@ -31,9 +31,9 @@ VERIFICATION_KIND = {"verified": ("ok", "Verified"), "warning": ("warn", "Warnin
 
 
 def chip(text: str, kind: str = "neutral", working: bool = False, dot: bool = True, title: str = "") -> str:
-    t = f' title="{esc(title)}"' if title else ""
-    return (f'<span class="chip {kind}{" working" if working else ""}"{t}>' + ('<i class="dot"></i>' if dot else "")
-            + f"{esc(text)}</span>")
+    ttl = f' title="{esc(title)}"' if title else ""
+    return (f'<span class="chip {kind}{" working" if working else ""}"{ttl}>' + ('<i class="dot"></i>' if dot else "")
+            + f"{esc(t(text))}</span>")
 
 
 def status_badge(status: str) -> str:
@@ -75,7 +75,7 @@ def kv(rows: list[tuple[str, str]]) -> str:
     out = ""
     for k, v in rows:
         val = v.html if isinstance(v, SafeHtml) else esc(v)
-        out += f'<div class="row"><span class="k">{esc(k)}</span><span class="lead"></span><span class="v">{val}</span></div>'
+        out += f'<div class="row"><span class="k">{esc(t(k))}</span><span class="lead"></span><span class="v">{val}</span></div>'
     return f'<div class="kv">{out}</div>'
 
 
@@ -91,8 +91,8 @@ def ledger_table(headers: list[str], rows: list[list], numeric: set[int] | None 
     """rows: lists of cell values (str → escaped, SafeHtml → raw). Column indexes in `numeric` right-align in mono."""
     numeric, total_rows = numeric or set(), total_rows or set()
     if not rows:
-        return f'<div class="panel muted">{esc(empty)}</div>'
-    head = "".join(f'<th class="{"num" if i in numeric else ""}">{esc(h)}</th>' for i, h in enumerate(headers))
+        return f'<div class="panel muted">{esc(t(empty))}</div>'
+    head = "".join(f'<th class="{"num" if i in numeric else ""}">{esc(t(h))}</th>' for i, h in enumerate(headers))
     body = ""
     for r_i, row in enumerate(rows):
         cells = ""
@@ -110,8 +110,8 @@ def ledger_table(headers: list[str], rows: list[list], numeric: set[int] | None 
 
 def callout(kind: str, title: str, body: str = "") -> None:
     icon = {"ok": "check", "warn": "alert", "err": "alert", "rev": "user", "info": "info"}.get(kind, "info")
-    md(f'<div class="callout {kind}"><span class="ci">{icons.svg(icon, 20)}</span><div><div class="ct">{esc(title)}</div>'
-       + (f'<div class="cb">{esc(body)}</div>' if body else "") + "</div></div>")
+    md(f'<div class="callout {kind}"><span class="ci">{icons.svg(icon, 20)}</span><div><div class="ct">{esc(t(title))}</div>'
+       + (f'<div class="cb">{esc(t(body))}</div>' if body else "") + "</div></div>")
 
 
 def empty_state(title: str, body: str, steps: list[str] | None = None) -> None:

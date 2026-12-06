@@ -5,7 +5,8 @@ from pathlib import Path
 
 import streamlit as st
 
-from frontend.i18n import LANGS, t
+from frontend.i18n import LANGS, install as install_i18n, t
+from frontend.theme import os_mode, theme_mode
 
 from backend import auth
 from backend.ai_engine import check_connection
@@ -16,6 +17,7 @@ from frontend.components import brand_lockup, esc, inject_css, legend, md, user_
 from frontend.icons import LOGO_MARK_LIGHT, svg
 
 st.session_state["lang"] = LANGS.get(st.session_state.get("lang_choice", "English"), "en")   # before any translated text
+install_i18n()
 st.set_page_config(page_title="ACORA · Accounting document verification", page_icon=str(Path(__file__).parent / "frontend" / "assets" / "favicon.png"),
                    layout="wide", initial_sidebar_state="expanded")
 inject_css()
@@ -96,6 +98,10 @@ with session_scope() as s:
 with st.sidebar:
     md(brand_lockup())
     md(user_card(*display))
+    dark = theme_mode() == "dark"
+    st.button(t("Light mode") if dark else t("Dark mode"), key="theme_btn", width="stretch", icon=":material/light_mode:" if dark else ":material/dark_mode:",
+              on_click=lambda: st.session_state.update(theme_choice="light" if dark else "dark"))
+    st.selectbox(t("Language"), list(LANGS), key="lang_choice", label_visibility="collapsed")
     st.radio("Navigation", PAGES, key="nav", label_visibility="collapsed", format_func=t)
     md('<div style="height:1rem"></div>')
     with st.popover("Legend", icon=":material/help:", width="stretch"):
